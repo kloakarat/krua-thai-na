@@ -83,16 +83,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:3px 16px;margin:2px 0 6px;fon
 const $=i=>document.getElementById(i), KEY='krua-thai-na-v1';
 
 /* ===== ปรับสมดุลเกมที่นี่ =====
- วัตถุดิบ: lv=ระดับที่ปลดล็อก seed=ค่าเมล็ด d=วันที่โต y=ได้กี่ชิ้น re=เก็บแล้วออกใหม่ใน re วัน buy=ราคาตลาด dry=ไม่เน่า */
+ วัตถุดิบ: lv=ระดับที่ปลดล็อก seed=ค่าเมล็ด d=วันที่โต y=ได้กี่ชิ้น re=เก็บแล้วออกใหม่ใน re วัน max=เก็บได้กี่ครั้งก่อนต้นแก่ต้องปลูกใหม่ buy=ราคาตลาด dry=ไม่เน่า */
 const G={
  rice:{n:'ข้าว',lv:1,seed:10,d:2,y:6,buy:6,dry:1},
  basil:{n:'กะเพรา',lv:1,seed:6,d:1,y:4,buy:6},
- chili:{n:'พริก',lv:1,seed:18,d:2,y:4,re:2,buy:6},
- papaya:{n:'มะละกอ',lv:2,seed:40,d:3,y:3,re:2,buy:14},
- banana:{n:'กล้วย',lv:2,seed:50,d:3,y:5,re:2,buy:11},
- coco:{n:'มะพร้าว',lv:3,seed:80,d:4,y:4,re:2,buy:16,dry:1},
+ chili:{n:'พริก',lv:1,seed:18,d:2,y:4,re:2,max:3,buy:6},
+ papaya:{n:'มะละกอ',lv:2,seed:40,d:3,y:3,re:2,max:4,buy:14},
+ banana:{n:'กล้วย',lv:2,seed:50,d:3,y:5,re:2,max:4,buy:11},
+ coco:{n:'มะพร้าว',lv:3,seed:80,d:4,y:4,re:2,max:6,buy:16,dry:1},
  lemon:{n:'ตะไคร้',lv:4,seed:16,d:2,y:5,buy:10},
- mango:{n:'มะม่วง',lv:5,seed:130,d:5,y:4,re:3,buy:24},
+ mango:{n:'มะม่วง',lv:5,seed:130,d:5,y:4,re:3,max:5,buy:24},
  egg:{n:'ไข่',lv:1,buy:7},pork:{n:'หมู',lv:1,buy:11},shrimp:{n:'กุ้ง',lv:4,buy:24}};
 /* เมนู: u=วัตถุดิบ p=ราคา x=ของที่ต้องหยิบ pr=เตรียมที่ board เขียง/krok ครก ck=ปรุงด้วย wok กระทะ/pot หม้อ T=วินาทีจนสุก rc=ใส่ข้าวตอนจัดจาน */
 const M={
@@ -160,7 +160,7 @@ function clean(o){
  for(const k in U)if(o.up?.[k])s.up[k]=I(o.up[k],0,0,U[k].c.length);
  s.tm=N(o.tm,0,0,DAY);s.mute=!!o.mute;s.best=N(o.best,0);s.td={...newTd()};if(o.td)for(const k in s.td)s.td[k]=N(o.td[k],0);
  s.eggs=I(o.eggs,0,0,99);s.fh=!!o.fh;s.fp=!!o.fp;s.gf=Object.hasOwn(F,o.gf)&&F[o.gf].lv<=s.lv?o.gf:'prik';s.pg=(Array.isArray(o.pg)?o.pg:[]).slice(0,2*(s.up.pen||0)).map(v=>I(v,0,0,GP));s.hn=(Array.isArray(o.hn)?o.hn:[]).slice(0,2*(s.up.coop||0)).map(v=>I(v,0,0,99));s.inc=I(o.inc,0,0,3);s.sd=bag(o.sd,Object.keys(G).filter(k=>G[k].seed));s.wt=I(o.wt,6,0,24);s.gr=Array.from({length:s.up.plot||0},(_,i)=>I(o.gr?.[i],0,0,2));
- s.pl=Array.from({length:s.up.plot||0},(_,i)=>{const p=o.pl[i];return p&&Object.hasOwn(G,p.c)&&G[p.c].seed?{c:p.c,g:I(p.g,0,0,99),w:!!p.w}:null});
+ s.pl=Array.from({length:s.up.plot||0},(_,i)=>{const p=o.pl[i];return p&&Object.hasOwn(G,p.c)&&G[p.c].seed?{c:p.c,g:I(p.g,0,0,99),w:!!p.w,n:I(p.n,0,0,(G[p.c].max||1)-1)}:null});
  for(const k in s.hold)s.st[k]=(s.st[k]||0)+s.hold[k];s.hold={};s.coins+=N(o.hc,0);
  return s}
 
@@ -442,11 +442,12 @@ const pop=(x,y,s,k='#ffe27a')=>fly.push({x,y,s,k,l:1.2});
 /* ===== ฟาร์ม ===== */
 function touchPlot(i){const p=plotAt(i),mx=p.x+27,my=p.y+8;if(i>=nPlot()){if(i===nPlot())buy('plot');return}
  const q=S.pl[i],T=q&&G[q.c],g=S.gr[i];
- if(q&&q.g>=T.d){meGo(i,'h');S.st[q.c]=(S.st[q.c]||0)+T.y;pop(mx,my,`${T.n} +${T.y}`);ding();S.pl[i]=T.re?{c:q.c,g:T.d-T.re,w:q.w||up('water')>0}:null}
+ if(q&&q.g>=T.d){meGo(i,'h');S.st[q.c]=(S.st[q.c]||0)+T.y;pop(mx,my,`${T.n} +${T.y}`);ding();const left=T.re?T.max-(q.n|0)-1:0;S.pl[i]=left>0?{c:q.c,g:T.d-T.re,w:q.w||up('water')>0,n:(q.n|0)+1}:null;
+  if(T.re){if(left>0)pop(mx,my+12,`เก็บได้อีก ${left} ครั้ง`,'#fff');else{S.gr[i]=1;pop(mx,my+12,'ต้นแก่แล้ว','#ffb0a0');toast(`${T.n}ต้นนี้ให้ผลครบ ${T.max} ครั้งแล้ว พรวนดินแล้วปลูกใหม่ได้`)}}}
  else if(seed==='dig'){if(!g){S.gr[i]=1;meGo(i,'d');pop(mx,my,'ถางแล้ว','#fff');beep(200,.1)}else if(q){if(digI!==i||Date.now()-digT>2500){digI=i;digT=Date.now();toast(`แตะอีกครั้งเพื่อขุด${T.n}ทิ้ง`);return}S.pl[i]=null;digI=-1;meGo(i,'d');beep(200)}else toast(g===1?'ถางแล้ว ใช้จอบพรวนดินต่อ':'ดินพร้อมปลูกแล้ว')}
  else if(seed==='hoe'){if(!g){toast('มีหินกับตอไม้อยู่ ใช้พลั่วถางก่อน');no();return}if(g===1){S.gr[i]=2;meGo(i,'d');pop(mx,my,'พรวนแล้ว','#fff');beep(260,.1)}else toast(q?'กำลังปลูกอยู่':'พรวนแล้ว เลือกเมล็ดมาหว่าน')}
- else if(seed==='can'){if(!q){toast(g===2?'หว่านเมล็ดก่อนแล้วค่อยรดน้ำ':'ยังไม่มีอะไรปลูกอยู่');return}if(q.w||S.rain){pop(mx,my,`อีก ${T.d-q.g} วัน`,'#fff');return}if(S.wt<1){toast('น้ำหมดบัว แตะบ่อน้ำเพื่อเติม');no();return}S.wt--;q.w=true;meGo(i,'w');pop(mx,my,'ชุ่มแล้ว','#a8e4ff');beep(520,.12)}
- else{if(q){pop(mx,my,`อีก ${T.d-q.g} วัน`,'#fff');return}if(g<2){toast(g?'ใช้จอบพรวนดินก่อนหว่าน':'ใช้พลั่วถางที่ก่อน');no();return}if(!S.sd[seed]){toast(`เมล็ด${G[seed].n}หมด ซื้อที่ตลาด`);no();return}S.sd[seed]--;S.pl[i]={c:seed,g:0,w:up('water')>0};meGo(i,'s');pop(mx,my,`หว่าน${G[seed].n}`,'#fff');beep(420);if(!S.sd[seed])seed='can'}
+ else if(seed==='can'){if(!q){toast(g===2?'หว่านเมล็ดก่อนแล้วค่อยรดน้ำ':'ยังไม่มีอะไรปลูกอยู่');return}if(q.w||S.rain){pop(mx,my,`อีก ${T.d-q.g} วัน${T.re?` เก็บได้ ${T.max-(q.n|0)} ครั้ง`:''}`,'#fff');return}if(S.wt<1){toast('น้ำหมดบัว แตะบ่อน้ำเพื่อเติม');no();return}S.wt--;q.w=true;meGo(i,'w');pop(mx,my,'ชุ่มแล้ว','#a8e4ff');beep(520,.12)}
+ else{if(q){pop(mx,my,`อีก ${T.d-q.g} วัน${T.re?` เก็บได้ ${T.max-(q.n|0)} ครั้ง`:''}`,'#fff');return}if(g<2){toast(g?'ใช้จอบพรวนดินก่อนหว่าน':'ใช้พลั่วถางที่ก่อน');no();return}if(!S.sd[seed]){toast(`เมล็ด${G[seed].n}หมด ซื้อที่ตลาด`);no();return}S.sd[seed]--;S.pl[i]={c:seed,g:0,w:up('water')>0};meGo(i,'s');pop(mx,my,`หว่าน${G[seed].n}`,'#fff');beep(420);if(!S.sd[seed])seed='can'}
  mark()}
 let digI=-1,digT=0;
 function refill(){meGo(0,'w',[118,86]);if(S.wt>=wmax())toast('น้ำเต็มบัวแล้ว');else{S.wt=wmax();pop(128,50,`เติมน้ำ ${S.wt}`,'#a8e4ff');beep(360,.2)}seed='can';mark()}
@@ -614,7 +615,7 @@ const need=u=>el('small',{},...Object.entries(u).flatMap(([k,n],i)=>[i?' · ':''
 const item=(id,n,sub,...b)=>el('div',{className:'it'},img(id),el('div',{},el('b',{textContent:n}),typeof sub==='string'?el('small',{textContent:sub}):sub),...b);
 const btn=(t,f,cl='alt',dis=false)=>{const b=el('button',{className:cl,textContent:t,disabled:dis});b.onclick=f;return b};
 function market(tab=0){sheet('ตลาดเช้า',()=>{const g3=t=>el('h3',{textContent:t}),b=(o,k,p,n)=>btn(`${n} = ${p*n}`,()=>{if(S.coins<p*n){no();return}S.coins-=p*n;S.td.spent+=p*n;o[k]=(o[k]||0)+n;beep(640);mark();cur()},'alt',S.coins<p*n),
- sd=[g3('เมล็ดพันธุ์'),...open1(G).filter(k=>G[k].seed).map(k=>item(k,'เมล็ด'+G[k].n,`มี ${S.sd[k]||0} ถุง โต ${G[k].d} วัน ได้ ${G[k].y} ชิ้น${G[k].re?` เก็บซ้ำได้ทุก ${G[k].re} วัน`:''}`,b(S.sd,k,G[k].seed,1),b(S.sd,k,G[k].seed,3)))],
+ sd=[g3('เมล็ดพันธุ์'),...open1(G).filter(k=>G[k].seed).map(k=>item(k,'เมล็ด'+G[k].n,`มี ${S.sd[k]||0} ถุง โต ${G[k].d} วัน ได้ ${G[k].y} ชิ้น${G[k].re?` เก็บได้ ${G[k].max} ครั้ง ทุก ${G[k].re} วัน แล้วปลูกใหม่`:''}`,b(S.sd,k,G[k].seed,1),b(S.sd,k,G[k].seed,3)))],
  st=[g3('วัตถุดิบ ของจากฟาร์มถูกกว่า'),...['rice','egg','pork','shrimp','basil','chili','papaya','banana','coco','lemon','mango'].filter(k=>G[k].lv<=S.lv).map(k=>item(k,G[k].n,`มี ${S.st[k]||0} ชิ้นละ ${G[k].buy}`,b(S.st,k,G[k].buy,1),b(S.st,k,G[k].buy,5)))],
  pt=[g3('สัตว์เลี้ยง'),item('hen','แม่ไก่',up('coop')?`มี ${S.hn.length}/${2*up('coop')} ตัว`:'ต้องมีเล้าไก่ก่อน',btn(fmt(PRICE.hen),()=>buyPet('hen'),'alt',S.coins<PRICE.hen||S.hn.length>=2*up('coop'))),item('pig','ลูกหมู',up('pen')?`มี ${S.pg.length}/${2*up('pen')} ตัว`:'ต้องมีคอกหมูก่อน',btn(fmt(PRICE.pig),()=>buyPet('pig'),'alt',S.coins<PRICE.pig||S.pg.length>=2*up('pen')))];
  put(el('p',{textContent:`มีเงิน ${fmt(S.coins)}`}),...(tab===1?[...st,...sd,...pt]:[...sd,...st,...pt]))})}
@@ -668,7 +669,7 @@ function adopt(o){S=o;resetShop();if(G[seed]&&!S.sd[seed])seed='can';shut(true);
 async function link(){try{const C=window.claude;if(!C?.use)return;const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!user)return;doc=db.doc('data/users/'+await user.id()+'/krua');const s=await doc.get();if(s.metadata?.fromCache)return;const o=s.exists?clean(s.data()):null;if(o&&newer(o,S)){adopt(o);save()}cloudOk=true;push()}catch{}}
 /* ===== อัปเดต ===== ไอคอนหน้าโฮมแคชหน้าเก่าไว้ เลยต้องถามเลขรุ่นล่าสุดเอง BUILD ต้องตรงกับ version.json
  ระหว่างเปิดร้านจะรอจนปิดร้านก่อนค่อยโหลดใหม่ */
-const BUILD='270101.2254';let newV='';
+const BUILD='270101.2300';let newV='';
 async function checkUpdate(manual){if(BUILD==='dev'){if(manual)toast('รุ่นทดสอบ ไม่มีการเช็กอัปเดต');return}try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)throw 0;const v=String((await q.json()).v);
   if(v===BUILD){if(manual)toast('เป็นรุ่นล่าสุดแล้ว');return}if(new URLSearchParams(location.search).get('v')===v&&!manual)return;newV=v;applyUpdate(manual)}catch{if(manual)toast('เช็กอัปเดตไม่ได้ ลองใหม่ตอนมีเน็ต')}}
 function applyUpdate(force){if(!newV||S.ph==='shop'&&!force)return;const v=newV;newV='';save();toast('มีรุ่นใหม่ กำลังอัปเดต');setTimeout(()=>{save();location.replace(location.pathname+'?v='+encodeURIComponent(v)+'&r='+Date.now())},900)}
