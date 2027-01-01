@@ -138,6 +138,8 @@ const XP=[0,12,34,70,125,200,300], DAY=120, WAIT=70, WALK=170, HOLD=2, MAXM=4, R
 const WD=['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'];
 
 const up=k=>S.up[k]||0, nPlot=()=>up('plot'), nTable=()=>up('table'), nStove=()=>up('stove'), cap=()=>6*up('rack'), wmax=()=>[6,12,24][up('can')], rec=d=>M[d]||F[d];
+/* ราคาขายคืนตลาด ต้องต่ำกว่าราคาซื้อเสมอ กันซื้อมาขายไป */
+const SELL={k:.6,hen:45,chick:20,pig:120,piglet:35}, sellP=k=>Math.max(1,Math.floor(G[k].buy*SELL.k));
 const jobCost=k=>U[k].c[up(k)]+WAGE*JOB[k][up(k)];
 /* ขาดอุปกรณ์อะไรบ้างสำหรับเมนูนี้ */
 const lack=d=>{const q=rec(d);return[q.pr,q.ck&&'stove',q.rc&&'pot'].filter(k=>k&&!up(k))};
@@ -149,7 +151,7 @@ const price=d=>Math.round(M[d].p*(S.hot===d?1.4:1));
 const fmt=n=>Math.floor(n).toLocaleString('en-US');
 const fresh=(g=0)=>({v:1,sv:2,g,t:Date.now(),day:1,ph:'farm',coins:START,lv:1,xp:0,rep:20,rain:false,rainN:true,hot:'omelet',hotN:'krapao',
  st:{},gd:{},up:{},on:['omelet','krapao'],gf:'prik',gr:[],sd:{},wt:6,bj:null,eggs:0,hn:[],inc:0,fh:false,pg:[],fp:false,tm:0,hc:0,hold:{},mute:false,td:null,best:0,pl:[]});
-const newTd=()=>({n:0,food:0,tip:0,gift:0,ng:0,mad:0,spent:0,hap:0,p3:0});
+const newTd=()=>({n:0,food:0,tip:0,gift:0,ng:0,mad:0,spent:0,hap:0,p3:0,sell:0});
 let S=fresh(),seed='dig',dirty=false;S.td=newTd();
 function clean(o){
  if(!o||typeof o!=='object'||o.v!==1||!Array.isArray(o.pl))return null;
@@ -624,11 +626,17 @@ const put=(...k)=>{const y=$('body').scrollTop;$('body').replaceChildren(...k);$
 const need=u=>el('small',{},...Object.entries(u).flatMap(([k,n],i)=>[i?' · ':'',el('span',{className:(S.st[k]||0)<n?'no':'',textContent:`${G[k].n}${n>1?' '+n:''} (มี ${S.st[k]||0})`})]));
 const item=(id,n,sub,...b)=>el('div',{className:'it'},img(id),el('div',{},el('b',{textContent:n}),typeof sub==='string'?el('small',{textContent:sub}):sub),...b);
 const btn=(t,f,cl='alt',dis=false)=>{const b=el('button',{className:cl,textContent:t,disabled:dis});b.onclick=f;return b};
+const mkTabs=i=>el('div',{className:'row'},btn('ซื้อ',()=>market(),i?'alt':'go'),btn('ขาย',sellSheet,i?'go':'alt'));
+function sellSheet(){sheet('ตลาดเช้า',()=>{const get=(v,f)=>()=>{S.coins+=v;S.td.sell+=v;f();beep(1100,.1);mark();cur()},one=(k,v,n)=>btn(n>1?`หมด = ${fmt(v*n)}`:`1 = ${v}`,get(v*n,()=>{S.st[k]-=n}),'alt'),
+ L=Object.keys(G).filter(k=>S.st[k]>0).map(k=>{const v=sellP(k),n=S.st[k];return item(k,G[k].n,`มี ${n} ขายชิ้นละ ${v}`,one(k,v,1),...(n>1?[one(k,v,n)]:[]))}),
+ pet=(ic1,n,A,ok,v,d)=>{const c=A.filter(ok).length;return c?[item(ic1,n,`มี ${c} ตัว ${d}`,btn(`1 = ${v}`,get(v,()=>{A.splice(A.findIndex(ok),1)}),'alt'))]:[]},
+ P=[...pet('hen','แม่ไก่',S.hn,a=>a>=GH,SELL.hen,'ออกไข่แล้ว'),...pet('hen','ลูกเจี๊ยบ',S.hn,a=>a<GH,SELL.chick,'ยังไม่โต'),...pet('pig','หมูโตเต็มที่',S.pg,g=>g>=GP,SELL.pig,`ขายทั้งตัว หรือแตะคอกเพื่อเอาเนื้อ ${PORK} ชิ้น`),...pet('pig','ลูกหมู',S.pg,g=>g<GP,SELL.piglet,'ยังไม่โต')];
+ put(mkTabs(1),el('p',{textContent:`มีเงิน ${fmt(S.coins)} เอาไปทำอาหารขายได้กำไรมากกว่า ของที่ใช้ไม่ทันค่อยขายที่นี่`}),...(L.length?[el('h3',{textContent:'ผลผลิตและวัตถุดิบ'}),...L]:[]),...(P.length?[el('h3',{textContent:'สัตว์'}),...P]:[]),...(L.length||P.length?[]:[el('p',{textContent:'ยังไม่มีอะไรให้ขาย'})]))})}
 function market(tab=0){sheet('ตลาดเช้า',()=>{const g3=t=>el('h3',{textContent:t}),b=(o,k,p,n)=>btn(`${n} = ${p*n}`,()=>{if(S.coins<p*n){no();return}S.coins-=p*n;S.td.spent+=p*n;o[k]=(o[k]||0)+n;beep(640);mark();cur()},'alt',S.coins<p*n),
  sd=[g3('เมล็ดพันธุ์'),...open1(G).filter(k=>G[k].seed).map(k=>item(k,'เมล็ด'+G[k].n,`มี ${S.sd[k]||0} ถุง โต ${G[k].d} วัน ได้ ${G[k].y} ชิ้น${G[k].re?` เก็บได้ ${G[k].max} ครั้ง ทุก ${G[k].re} วัน แล้วปลูกใหม่`:''}`,b(S.sd,k,G[k].seed,1),b(S.sd,k,G[k].seed,3)))],
  st=[g3('วัตถุดิบ ของจากฟาร์มถูกกว่า'),...['rice','egg','pork','shrimp','basil','chili','papaya','banana','coco','lemon','mango'].filter(k=>G[k].lv<=S.lv).map(k=>item(k,G[k].n,`มี ${S.st[k]||0} ชิ้นละ ${G[k].buy}`,b(S.st,k,G[k].buy,1),b(S.st,k,G[k].buy,5)))],
  pt=[g3('สัตว์เลี้ยง'),item('hen','แม่ไก่',up('coop')?`มี ${S.hn.length}/${2*up('coop')} ตัว`:'ต้องจ้างช่างสร้างเล้าไก่ก่อน',btn(fmt(PRICE.hen),()=>buyPet('hen'),'alt',S.coins<PRICE.hen||S.hn.length>=2*up('coop'))),item('pig','ลูกหมู',up('pen')?`มี ${S.pg.length}/${2*up('pen')} ตัว`:'ต้องจ้างช่างสร้างคอกหมูก่อน',btn(fmt(PRICE.pig),()=>buyPet('pig'),'alt',S.coins<PRICE.pig||S.pg.length>=2*up('pen')))];
- put(el('p',{textContent:`มีเงิน ${fmt(S.coins)}`}),...(tab===1?[...st,...sd,...pt]:[...sd,...st,...pt]))})}
+ put(mkTabs(0),el('p',{textContent:`มีเงิน ${fmt(S.coins)}`}),...(tab===1?[...st,...sd,...pt]:[...sd,...st,...pt]))})}
 const nextUn=o=>{const k=Object.keys(o).find(k=>o[k].lv>S.lv);return k?[item(k,o[k].n,`ปลดล็อกที่ร้านระดับ ${o[k].lv}`)]:[]};
 function menuSheet(){sheet('เมนูวันนี้',()=>put(el('p',{textContent:`เลือกขายได้วันละ ${MAXM} เมนู ตอนนี้เลือก ${S.on.length}`}),...open1(M).map(d=>{const on=S.on.includes(d),s=need(M[d].u);const l=lack(d);if(l.length)s.append(el('br'),el('span',{className:'no',textContent:`ต้องซื้อ${l.map(k=>U[k].n).join(' ')}ก่อน`}));s.append(el('br'),recipe(d).split(': ')[1],el('br'),`ขาย ${price(d)}${S.hot===d?' (วันนี้คนอยากกิน +40%)':''} ทำได้ ${can(M[d].u)} จาน`);const b=btn(on?'ขายอยู่':'เลือก',()=>{if(on)S.on=S.on.filter(a=>a!==d);else if(S.on.length>=MAXM){b.textContent='ครบแล้ว';no();return}else S.on.push(d);mark();cur()},on?'go':'alt');b.setAttribute('aria-pressed',on);return item(d,M[d].n,s,b)}),...nextUn(M),el('h3',{textContent:'ของฝากวันนี้ เลือกทำได้ 1 อย่าง'}),...(up('rack')?open1(F).map(k=>{const f=F[k],s=need(f.u),l=lack(k);if(l.length)s.append(el('br'),el('span',{className:'no',textContent:`ต้องซื้อ${l.map(a=>U[a].n).join(' ')}ก่อน`}));s.append(el('br'),recipe(k).split(': ')[1],el('br'),`ได้ ${f.y} ชิ้น ขายชิ้นละ ${f.p} บนชั้นมี ${S.gd[k]||0}`);return item(k,f.n,s,btn(S.gf===k?'เลือกอยู่':'เลือก',()=>{S.gf=k;mark();cur()},S.gf===k?'go':'alt'))}):[el('p',{textContent:'ซื้อชั้นของฝากที่หน้าต่อเติมก่อน'})]),...(up('rack')?nextUn(F):[])))}
 function hire(k){const c=jobCost(k);if(S.bj||!(S.coins>=c)){no();return false}S.coins-=c;S.td.spent+=c;S.bj={k,d:JOB[k][up(k)]};ding();mark(true);toast(`ช่างเริ่มสร้าง${U[k].n}แล้ว เสร็จใน ${S.bj.d} วัน`);return true}
@@ -641,7 +649,7 @@ function setSheet(){let rs=0;sheet('ตั้งค่า',()=>{const line=(t,d,
  put(line('เสียง',S.mute?'ปิดอยู่':'เปิดอยู่',btn(S.mute?'เปิดเสียง':'ปิดเสียง',()=>{S.mute=!S.mute;beep();mark();cur()})),...(tall?[line('หมุนจอ',rot?'หมุนเป็นแนวนอนอยู่':'แสดงแนวตั้งอยู่',btn(rot?'เลิกหมุน':'หมุนเป็นแนวนอน',()=>{flip();cur()}))]:[]),line('เวอร์ชัน',BUILD==='dev'?'รุ่นทดสอบ':BUILD,btn('เช็กอัปเดต',()=>checkUpdate(true))),line('รีเซ็ตเกม','ลบเซฟนี้แล้วเริ่มใหม่จากที่ดินเปล่า กู้คืนไม่ได้',b))})}
 function eveSheet(){sheet(`สรุปวันที่ ${S.day}`,()=>{const t=S.td,sum=t.food+t.tip+t.gift,k=[],dl=el('dl',{className:'half'}),row=(a,b)=>dl.append(el('dt',{textContent:a}),el('dd',{textContent:b}));
  k.push(el('p',{className:'sum',textContent:`ขายได้ ${fmt(sum)}`}));if(S.rec)k.push(el('p',{textContent:'สถิติใหม่ของร้าน!'}));
- row(`อาหาร ${t.n} จาน`,fmt(t.food));row('ทำได้สามดาว',`${t.p3} จาน`);row(`ทิปจากลูกค้าที่ได้กินไว ${t.hap} คน`,fmt(t.tip));row(`ของฝาก ${t.ng} ชิ้น`,fmt(t.gift));row('ความสะอาดตอนปิดร้าน',S.dr?`เหลือคราบ ${S.dr} จุด`:'สะอาดเอี่ยม ชื่อเสียงเพิ่ม');row('ค่าใช้จ่ายวันนี้','-'+fmt(t.spent));if(t.mad)row('ลูกค้ารอไม่ไหว',`${t.mad} คน`);k.push(dl);
+ row(`อาหาร ${t.n} จาน`,fmt(t.food));row('ทำได้สามดาว',`${t.p3} จาน`);row(`ทิปจากลูกค้าที่ได้กินไว ${t.hap} คน`,fmt(t.tip));row(`ของฝาก ${t.ng} ชิ้น`,fmt(t.gift));if(t.sell)row('ขายของที่ตลาด',fmt(t.sell));row('ความสะอาดตอนปิดร้าน',S.dr?`เหลือคราบ ${S.dr} จุด`:'สะอาดเอี่ยม ชื่อเสียงเพิ่ม');row('ค่าใช้จ่ายวันนี้','-'+fmt(t.spent));if(t.mad)row('ลูกค้ารอไม่ไหว',`${t.mad} คน`);k.push(dl);
  const rot=Object.entries(S.rot||{});if(rot.length)k.push(el('p',{textContent:'ของสดเน่าไป: '+rot.map(([a,n])=>`${G[a].n} ${n}`).join(' ')}));
  for(const l of S.nl||[]){const N=[G,M,F].flatMap(o=>Object.keys(o).filter(a=>o[a].lv===l).map(a=>[a,o[a].n]));k.push(el('div',{className:'box'},el('div',{},el('b',{textContent:`ร้านขึ้นระดับ ${l}! ปลดล็อก `}),N.map(a=>a[1]).join(' ')),...N.slice(0,3).map(a=>img(a[0]))))}
  k.push(el('div',{className:'box half'},img(S.hotN),el('div',{},el('b',{textContent:`พรุ่งนี้คนอยากกิน${M[S.hotN].n}`}),el('br'),`วัน${WD[wd(S.day+1)]} ${S.rainN?'ฝนตก ไม่ต้องรดน้ำ แต่ลูกค้าน้อยลง':'แดดดี'}${wkd(S.day+1)?' นักท่องเที่ยวเยอะ':''}`)));
@@ -682,7 +690,7 @@ function adopt(o){S=o;resetShop();if(G[seed]&&!S.sd[seed])seed='can';shut(true);
 async function link(){try{const C=window.claude;if(!C?.use)return;const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!user)return;doc=db.doc('data/users/'+await user.id()+'/krua');const s=await doc.get();if(s.metadata?.fromCache)return;const o=s.exists?clean(s.data()):null;if(o&&newer(o,S)){adopt(o);save()}cloudOk=true;push()}catch{}}
 /* ===== อัปเดต ===== ไอคอนหน้าโฮมแคชหน้าเก่าไว้ เลยต้องถามเลขรุ่นล่าสุดเอง BUILD ต้องตรงกับ version.json
  ระหว่างเปิดร้านจะรอจนปิดร้านก่อนค่อยโหลดใหม่ */
-const BUILD='270101.2308';let newV='';
+const BUILD='270101.2312';let newV='';
 async function checkUpdate(manual){if(BUILD==='dev'){if(manual)toast('รุ่นทดสอบ ไม่มีการเช็กอัปเดต');return}try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)throw 0;const v=String((await q.json()).v);
   if(v===BUILD){if(manual)toast('เป็นรุ่นล่าสุดแล้ว');return}if(new URLSearchParams(location.search).get('v')===v&&!manual)return;newV=v;applyUpdate(manual)}catch{if(manual)toast('เช็กอัปเดตไม่ได้ ลองใหม่ตอนมีเน็ต')}}
 function applyUpdate(force){if(!newV||S.ph==='shop'&&!force)return;const v=newV;newV='';save();toast('มีรุ่นใหม่ กำลังอัปเดต');setTimeout(()=>{save();location.replace(location.pathname+'?v='+encodeURIComponent(v)+'&r='+Date.now())},900)}
