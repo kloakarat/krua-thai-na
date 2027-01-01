@@ -160,7 +160,7 @@ const use=(u,s)=>{for(const k in u)S.st[k]=(S.st[k]||0)+u[k]*s};
 const price=d=>Math.round(M[d].p*(S.hot===d?1.4:1));
 const fmt=n=>Math.floor(n).toLocaleString('en-US');
 const fresh=(g=0)=>({v:1,sv:2,g,t:Date.now(),day:1,ph:'farm',coins:START,lv:1,xp:0,rep:20,rain:false,rainN:true,hot:'omelet',hotN:'krapao',
- st:{},gd:{},up:{},on:['omelet','krapao'],gf:'prik',gr:[],sd:{},wt:6,bj:null,eggs:0,hn:[],inc:0,fh:false,pg:[],fp:false,tm:0,hc:0,hold:{},mon:true,son:true,vm:5,vs:7,td:null,best:0,pl:[]});
+ st:{},gd:{},up:{},on:['omelet'],wn:'',gf:'prik',gr:[],sd:{},wt:6,bj:null,eggs:0,hn:[],inc:0,fh:false,pg:[],fp:false,tm:0,hc:0,hold:{},mon:true,son:true,vm:5,vs:7,td:null,best:0,pl:[]});
 const newTd=()=>({n:0,food:0,tip:0,gift:0,ng:0,mad:0,spent:0,hap:0,p3:0,sell:0,drk:0,nd:0});
 let S=fresh(),seed='dig',dirty=false;S.td=newTd();
 function clean(o){
@@ -173,7 +173,7 @@ function clean(o){
  s.rain=!!o.rain;s.rainN=!!o.rainN;s.hot=Object.hasOwn(M,o.hot)?o.hot:'omelet';s.hotN=Object.hasOwn(M,o.hotN)?o.hotN:'omelet';
  s.st=bag(o.st,Object.keys(G));s.gd=bag(o.gd,Object.keys(F));{const all=Object.keys(M).filter(d=>M[d].lv<=s.lv);s.on=Array.isArray(o.on)?[...new Set(o.on.filter(d=>all.includes(d)))].slice(0,MAXM):all.filter(d=>!o.off?.[d]).slice(-MAXM)}s.hold=bag(o.hold,Object.keys(G));
  for(const k in U)if(o.up?.[k])s.up[k]=I(o.up[k],0,0,U[k].c.length);
- s.tm=N(o.tm,0,0,DAY);s.mon=o.mon===undefined?!o.mute:!!o.mon;s.son=o.son===undefined?!o.mute:!!o.son;s.vm=I(o.vm,5,0,10);s.vs=I(o.vs,7,0,10);s.best=N(o.best,0);s.td={...newTd()};if(o.td)for(const k in s.td)s.td[k]=N(o.td[k],0);
+ s.tm=N(o.tm,0,0,DAY);s.wn=typeof o.wn==='string'?o.wn.slice(0,120):'';s.mon=o.mon===undefined?!o.mute:!!o.mon;s.son=o.son===undefined?!o.mute:!!o.son;s.vm=I(o.vm,5,0,10);s.vs=I(o.vs,7,0,10);s.best=N(o.best,0);s.td={...newTd()};if(o.td)for(const k in s.td)s.td[k]=N(o.td[k],0);
  s.eggs=I(o.eggs,0,0,99);s.fh=!!o.fh;s.fp=!!o.fp;s.gf=Object.hasOwn(F,o.gf)&&F[o.gf].lv<=s.lv?o.gf:o.gf===null?null:'prik';s.pg=(Array.isArray(o.pg)?o.pg:[]).slice(0,2*(s.up.pen||0)).map(v=>I(v,0,0,GP));s.hn=(Array.isArray(o.hn)?o.hn:[]).slice(0,2*(s.up.coop||0)).map(v=>I(v,0,0,99));s.inc=I(o.inc,0,0,3);s.bj=o.bj&&Object.hasOwn(JOB,o.bj.k)&&(s.up[o.bj.k]||0)<JOB[o.bj.k].length?{k:o.bj.k,d:I(o.bj.d,1,1,5)}:null;s.sd=bag(o.sd,Object.keys(G).filter(k=>G[k].seed));s.wt=I(o.wt,6,0,24);s.gr=Array.from({length:s.up.plot||0},(_,i)=>I(o.gr?.[i],0,0,2));
  s.pl=Array.from({length:s.up.plot||0},(_,i)=>{const p=o.pl[i];return p&&Object.hasOwn(G,p.c)&&G[p.c].seed?{c:p.c,g:I(p.g,0,0,99),w:!!p.w,n:I(p.n,0,0,(G[p.c].max||1)-1)}:null});
  for(const k in s.hold)s.st[k]=(s.st[k]||0)+s.hold[k];s.hold={};s.coins+=N(o.hc,0);
@@ -583,8 +583,10 @@ for(const k of['pointerup','pointercancel'])addEventListener(k,()=>seen=null);
  q.k 0=รอถามเมนู 2=กำลังทำ 3=เสร็จพร้อมเสิร์ฟ, q.need=วัตถุดิบที่ยังไม่ได้หยิบ q.rn=ยังต้องตักข้าว */
 const sells=()=>S.on.filter(d=>M[d].lv<=S.lv&&!lack(d).length&&can(M[d].u)>0), gifts=()=>Object.keys(F).filter(k=>S.gd[k]>0);
 const guests=()=>Math.round(6+S.lv+S.rep/16+(wkd(S.day)?3:0)-(S.rain?2:0)), nBoard=()=>up('board');
-function openShop(){if(!built()){toast(`ต้องมี${up('table')?'':'โต๊ะ'}${up('table')||up('stove')?'':'กับ'}${up('stove')?'':'เตา'}ก่อนถึงจะเปิดร้านได้`);no();upSheet();return}
- if(!S.on.length){toast('เลือกเมนูที่จะขายก่อน');menuSheet();return}if(!sells().length){const l=S.on.every(d=>lack(d).length)&&lack(S.on[0])[0];toast(l?`เมนูที่เลือกต้องมี${U[l].n}ก่อน`:'วัตถุดิบไม่พอทำเมนูที่เลือก ไปตลาดก่อน');no();if(l)upSheet();else market(1);return}S.ph='shop';S.tm=DAY;resetShop();fx('open');mark(true);render()}
+/* เตือนก่อนเปิด ถ้ามีเมนูที่เลือกไว้แต่ยังทำไม่ได้ ลูกค้าจะเหลือให้สั่งน้อยอย่าง */
+function readySheet(){sheet('บางเมนูยังทำไม่ได้',()=>{const ok=sells();put(...S.on.filter(d=>!ok.includes(d)).map(d=>item(d,M[d].n,el('span',{},flow(d),lackC(d)))),h3('fork',`ตอนนี้ขายได้ ${ok.length} เมนู`),chips(...ok.map(d=>[d,M[d].n])),el('div',{className:'row'},btn([ci('basket',''),'ไปตลาด'],()=>market(1)),btn([ci('openS',''),'เปิดเลย'],()=>{shut();openShop(true)},'go')))})}
+function openShop(go){if(!built()){toast(`ต้องมี${up('table')?'':'โต๊ะ'}${up('table')||up('stove')?'':'กับ'}${up('stove')?'':'เตา'}ก่อนถึงจะเปิดร้านได้`);no();upSheet();return}
+ if(!S.on.length){toast('เลือกเมนูที่จะขายก่อน');menuSheet();return}if(!sells().length){const l=S.on.every(d=>lack(d).length)&&lack(S.on[0])[0];toast(l?`เมนูที่เลือกต้องมี${U[l].n}ก่อน`:'วัตถุดิบไม่พอทำเมนูที่เลือก ไปตลาดก่อน');no();if(l)upSheet();else market(1);return}const bad=S.on.filter(d=>!sells().includes(d)).sort().join();if(go===true)S.wn=bad;else if(bad&&bad!==S.wn){readySheet();return}if(!bad)S.wn='';S.ph='shop';S.tm=DAY;resetShop();fx('open');mark(true);render()}
 const PREP=1.5, MAIN=62;
 /* K=อุปกรณ์ครัว ty tray/rice/board/krok/stove/plate, st fill=กำลังใส่ work=กำลังเตรียม cook=อยู่บนเตา rdy=เสร็จ */
 let K=[],jobs=[];
@@ -602,7 +604,7 @@ function build(){K=[];const g=[...new Set([...S.on.filter(d=>!lack(d).length),..
 const clr=s=>{s.o=null;s.st='';s.got=[];s.t=0;s.food=0;s.rice=false};
 const mkW=x=>({x,y:MAIN,p:[],q:[],cur:null,car:[],dp:0,at:null,wait:0,d:0,f:false});
 let wk=mkW(184),hp=mkW(230),ch={k:'',n:0},chefX=90;
-function resetShop(){cust=[];jobs=[];fly=[];dirty2={};spawn=.5;wk=mkW(184);hp=mkW(230);ch={k:'',n:0};S.hc=0;build()}
+function resetShop(){oc={};lastD='';cust=[];jobs=[];fly=[];dirty2={};spawn=.5;wk=mkW(184);hp=mkW(230);ch={k:'',n:0};S.hc=0;build()}
 const orders=()=>[...cust,...jobs].filter(q=>q.st==='sit'&&q.k===2).sort((a,b)=>a.o-b.o);
 /* หม้อข้าว: n=ข้าวสุกที่เหลือ(จาน) work=ซาวข้าว cook=กำลังหุง */
 const ricer=()=>K.find(s=>s.ty==='rice'), rawRice=()=>Math.max(0,(S.st.rice||0)+(S.hold.rice||0)-orders().filter(o=>o.need.includes('rice')).length), ricap=()=>up('pot')>1?10:5;
@@ -717,9 +719,12 @@ function shopHit(x,y){if((wk.q.length||wk.p.length)&&Math.abs(x-wk.x)<9&&y>wk.y-
  for(let i=0;i<nTable();i++)if(inn(tableAt(i),x,y)){tapTable(i);return}}
 function walk(q,...w){q.w=w}
 const use2=(u,s)=>{for(const k in u){S.hold[k]=(S.hold[k]||0)+u[k]*s;if(S.hold[k]<=0)delete S.hold[k]}};
+/* ลูกค้าเลือกเมนู: จานที่วันนี้ถูกสั่งไปแล้วมีโอกาสน้อยลง จะได้กระจาย เมนูฮิตถูกสั่งบ่อยกว่าแต่ไม่กินขาด */
+let oc={},lastD='';
+function choose(d){const w=d.map(k=>(k===S.hot?1.8:1)/(1+(oc[k]||0))**1.6*(k===lastD?.35:1));let x=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<d.length-1&&(x-=w[i])>0)i++;lastD=d[i];oc[lastD]=(oc[lastD]||0)+1;return lastD}
 function addCust(){const d=sells(),used=[...cust.map(q=>q.tb),...Object.keys(dirty2).map(Number)],tb=Array.from({length:nTable()},(_,i)=>i).find(i=>!used.includes(i)),s=rnd(420),hat=wkd(S.day)&&Math.random()<.5||Math.random()<.15?2:Math.random()<.2?1:0,x=307,y=20;
  if(!d.length){if(gifts().length&&cust.length<4){const q={s,hat,st:'gift',x,y,tb:-1};walk(q,[x,30],[348,30]);cust.push(q);return true}return false}
- if(tb===undefined)return false;const dish=d.includes(S.hot)&&Math.random()<.45?S.hot:pick(d),p=tableAt(tb),r=M[dish],wd1=up('cooler')?['dwat','soda'].filter(k=>S.st[k]>0):[],dr=wd1.length&&Math.random()<.6?pick(wd1):null,q={s,hat,dish,r,tb,dr,k:0,need:[...r.x],rn:!!r.rc,st:'in',pat:WAIT,x,y};
+ if(tb===undefined)return false;const dish=choose(d),p=tableAt(tb),r=M[dish],wd1=up('cooler')?['dwat','soda'].filter(k=>S.st[k]>0):[],dr=wd1.length&&Math.random()<.6?pick(wd1):null,q={s,hat,dish,r,tb,dr,k:0,need:[...r.x],rn:!!r.rc,st:'in',pat:WAIT,x,y};
  use(r.u,-1);use2(r.u,1);if(dr){use({[dr]:1},-1);use2({[dr]:1},1)}walk(q,[304,Math.min(40,p.y)],[304,p.y],[p.sx,p.y]);cust.push(q);fx('door');return true}
 function leave(q){const a=q.tb>=0?[[304,q.y]]:[];q.st='out';q.tb=-1;walk(q,...a,[307,30],[307,18])}
 /* ลูกค้าไม่รอแล้ว: คืนของที่ยังไม่หยิบ ล้างของที่ทำค้าง */
@@ -800,7 +805,7 @@ function eveSheet(){sheet(`วันที่ ${S.day}`,()=>{const t=S.td,sum=t.
  for(const l of S.nl||[]){const N=[G,M,F].flatMap(o=>Object.keys(o).filter(a=>o[a].lv===l).map(a=>[a,o[a].n]));sd.append(el('div',{className:'box'},chip(['star',`ระดับ ${l}`,'up']),el('span',{className:'chips'},...N.map(a=>chip([a[0],a[1]])))))}
  if(rot1.length)sd.append(el('div',{className:'box'},ci('rot','เน่า'),el('span',{className:'chips'},...rot1.map(([a,n])=>chip([a,`-${n}`,'no'])))));
  k.push(sd,el('div',{className:'row'},btn([ci('moon',''),'วันใหม่'],nextDay,'go')));put(...k)},true)}
-function buy(k){if(JOB[k]){hireSheet(k);return}const p=U[k].c[up(k)];if(p===undefined)return;if(S.coins<p){toast(`ยังขาดอีก ${fmt(p-S.coins)}`);no();return}S.coins-=p;S.up[k]=up(k)+1;if(k==='plot'){S.pl.push(null);S.gr.push(0)}if(k==='can')S.wt=wmax();if(k==='water')S.pl.forEach(q=>q&&(q.w=true));fx('buy');toast(`ได้${U[k].n}แล้ว`);mark(true);if(cur)cur()}
+function buy(k){if(JOB[k]){hireSheet(k);return}const p=U[k].c[up(k)];if(p===undefined)return;if(S.coins<p){toast(`ยังขาดอีก ${fmt(p-S.coins)}`);no();return}S.coins-=p;S.up[k]=up(k)+1;if(k==='plot'){S.pl.push(null);S.gr.push(0)}if(k==='can')S.wt=wmax();if(k==='board'&&up('board')===1&&S.on.length<MAXM&&!S.on.includes('krapao'))S.on.push('krapao');if(k==='water')S.pl.forEach(q=>q&&(q.w=true));fx('buy');toast(`ได้${U[k].n}แล้ว`);mark(true);if(cur)cur()}
 /* ===== หน้าจอ ===== */
 const set=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v};
 /* นาฬิกาเข็ม: ร้านเปิด 10:00 ปิด 20:00 แถบสีคือเวลาที่เหลือ */
@@ -822,7 +827,7 @@ const ico=(i,k)=>{if($(i).dataset.k!==k){$(i).dataset.k=k;$(i).src=url(k)}};
 function ui(){const sh=S.ph==='shop';set('day',`วันที่ ${S.day}`);set('wxT',WD[wd(S.day)]);const w=S.ph==='eve'?'moon':S.rain?'rain':'sun';ico('wxI',w);$('wxI').alt={moon:'เย็น',rain:'ฝนตก',sun:'แดดดี'}[w];set('coin',fmt(S.coins));set('pT',fmt(S.coins));const a=XP[S.lv-1],b=XP[S.lv];set('lvt',String(S.lv));$('lv').style.setProperty('--p',(b?Math.min(100,(S.xp-a)/(b-a)*100):100)+'%');set('ht',hint());$('hr').hidden=!sh;if(sh)set('hrT',clean2()+'%');$('cq').hidden=!(sh&&wk.q.length);clock()}
 function strip(){if(S.ph==='shop')return;const x=$('strip').scrollLeft,T=(k,i,n,c)=>{const b=el('button',{className:seed===k?'on':'',title:n},img(i),el('b',{textContent:n}));if(c!==undefined)b.append(el('i',{textContent:c}));b.setAttribute('aria-pressed',seed===k);b.onclick=()=>{seed=k;beep(460);strip();ui()};return b},B=el('button',{},img('bag'),el('b',{textContent:'เมล็ด'}),el('i',{textContent:'+'}));B.onclick=()=>market();
  $('strip').replaceChildren(T('dig','dig','พลั่ว'),T('hoe','hoe','จอบ'),T('can','can','บัว',`${S.wt}/${wmax()}`),...open1(G).filter(k=>S.sd[k]>0).map(k=>T(k,k,G[k].n,S.sd[k])),B);$('strip').scrollLeft=x}
-function acts(){const A=(i,t,f,c)=>btn([ci(i,''),el('span',{textContent:t})],f,c);$('acts').replaceChildren(...(S.ph==='shop'?[]:S.ph==='farm'?[A('basket','ตลาด',()=>market()),A('book','เมนู',menuSheet),A('build','ต่อเติม',upSheet),A('moon','พัก',restSheet),A('openS','เปิดร้าน',openShop,'go')]:[A('book','สรุป',eveSheet,'go')]))}
+function acts(){const A=(i,t,f,c)=>btn([ci(i,''),el('span',{textContent:t})],f,c);$('acts').replaceChildren(...(S.ph==='shop'?[]:S.ph==='farm'?[A('basket','ตลาด',()=>market()),A('book','เมนู',menuSheet),A('build','ต่อเติม',upSheet),A('moon','พัก',restSheet),A('openS','เปิดร้าน',()=>openShop(),'go')]:[A('book','สรุป',eveSheet,'go')]))}
 function render(){const sh=S.ph==='shop';document.querySelector('footer').hidden=sh;$('shut').hidden=!sh;size();ui();strip();acts()}
 $('shut').onclick=closeSheet;$('cq').onclick=clearQ;$('setB').onclick=setSheet;$('hint').onclick=()=>hintGo&&hintGo();
 for(const[i,k]of[['coinI','coin'],['pI','coin'],['lvI','star'],['hrI','broom']])$(i).src=url(k);for(const[i,k]of[['cq','undo'],['shut','door'],['setB','gear']])$(i).append(el('img',{src:url(k),alt:''}));
@@ -837,7 +842,7 @@ function adopt(o){S=o;vol();resetShop();if(G[seed]&&!S.sd[seed])seed='can';shut(
 async function link(){try{const C=window.claude;if(!C?.use)return;const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!user)return;doc=db.doc('data/users/'+await user.id()+'/krua');const s=await doc.get();if(s.metadata?.fromCache)return;const o=s.exists?clean(s.data()):null;if(o&&newer(o,S)){adopt(o);save()}cloudOk=true;push()}catch{}}
 /* ===== อัปเดต ===== ไอคอนหน้าโฮมแคชหน้าเก่าไว้ เลยต้องถามเลขรุ่นล่าสุดเอง BUILD ต้องตรงกับ version.json
  ระหว่างเปิดร้านจะรอจนปิดร้านก่อนค่อยโหลดใหม่ */
-const BUILD='270101.2344';let newV='';
+const BUILD='270101.2348';let newV='';
 async function checkUpdate(manual){if(BUILD==='dev'){if(manual)toast('รุ่นทดสอบ ไม่มีการเช็กอัปเดต');return}try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)throw 0;const v=String((await q.json()).v);
   if(v===BUILD){if(manual)toast('เป็นรุ่นล่าสุดแล้ว');return}if(new URLSearchParams(location.search).get('v')===v&&!manual)return;newV=v;applyUpdate(manual)}catch{if(manual)toast('เช็กอัปเดตไม่ได้ ลองใหม่ตอนมีเน็ต')}}
 function applyUpdate(force){if(!newV||S.ph==='shop'&&!force)return;const v=newV;newV='';save();toast('มีรุ่นใหม่ กำลังอัปเดต');setTimeout(()=>{save();location.replace(location.pathname+'?v='+encodeURIComponent(v)+'&r='+Date.now())},900)}
