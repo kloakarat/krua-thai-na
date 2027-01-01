@@ -126,16 +126,19 @@ const U={
  cook:{g:'ครัว',n:'ผู้ช่วยครัว',s:'ขั้น 1 หั่นและตำให้เอง ขั้น 2 เฝ้าเตาให้ ไม่ไหม้',c:[1500,4500]},
  plot:{g:'ฟาร์ม',n:'แปลงผัก',s:'ที่ดินเพิ่ม 1 แปลง ต้องถางและพรวนก่อนปลูก',c:[20,20,30,40,60,80,100,140,200,280,400,550]},
  can:{g:'ฟาร์ม',n:'บัวรดน้ำใหญ่',s:'จุน้ำเพิ่มเป็น 12 และ 24 ครั้ง',c:[90,320]},
- coop:{g:'ฟาร์ม',n:'เล้าไก่',s:'อยู่ได้ขั้นละ 2 ตัว',c:[80,180,350]},
+ coop:{g:'ฟาร์ม',n:'เล้าไก่',s:'จ้างช่างสร้าง อยู่ได้ขั้นละ 2 ตัว',c:[80,180,350]},
  inc:{g:'ฟาร์ม',n:'ตู้ฟักไข่',s:'ใส่ไข่ 1 ฟอง 3 คืนได้ลูกเจี๊ยบ',c:[110]},
- pen:{g:'ฟาร์ม',n:'คอกหมู',s:'อยู่ได้ขั้นละ 2 ตัว',c:[120,300]},
+ pen:{g:'ฟาร์ม',n:'คอกหมู',s:'จ้างช่างสร้าง อยู่ได้ขั้นละ 2 ตัว',c:[120,300]},
  water:{g:'ฟาร์ม',n:'สปริงเกอร์',s:'รดน้ำให้ทุกแปลงทุกเช้า',c:[900]}};
+/* เล้ากับคอกต้องจ้างช่าง: วันที่ใช้สร้างแต่ละขั้น ค่าแรงต่อวัน ช่างรับได้ทีละงาน */
+const JOB={coop:[1,2,2],pen:[2,3]}, WAGE=40;
 /* ไก่ออกไข่เมื่ออายุ GH วัน หมูโตเต็มที่ GP วัน นับเฉพาะวันที่ได้กินอาหาร */
 const FEED={hen:3,pig:8}, PRICE={hen:75,pig:70}, GH=2, GP=3, PORK=12, START=300;
 const XP=[0,12,34,70,125,200,300], DAY=120, WAIT=70, WALK=170, HOLD=2, MAXM=4, RICE=10;
 const WD=['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'];
 
 const up=k=>S.up[k]||0, nPlot=()=>up('plot'), nTable=()=>up('table'), nStove=()=>up('stove'), cap=()=>6*up('rack'), wmax=()=>[6,12,24][up('can')], rec=d=>M[d]||F[d];
+const jobCost=k=>U[k].c[up(k)]+WAGE*JOB[k][up(k)];
 /* ขาดอุปกรณ์อะไรบ้างสำหรับเมนูนี้ */
 const lack=d=>{const q=rec(d);return[q.pr,q.ck&&'stove',q.rc&&'pot'].filter(k=>k&&!up(k))};
 const wd=d=>(d-1)%7, wkd=d=>wd(d)>4, rnd=n=>Math.random()*n|0, pick=a=>a[rnd(a.length)];
@@ -145,7 +148,7 @@ const use=(u,s)=>{for(const k in u)S.st[k]=(S.st[k]||0)+u[k]*s};
 const price=d=>Math.round(M[d].p*(S.hot===d?1.4:1));
 const fmt=n=>Math.floor(n).toLocaleString('en-US');
 const fresh=(g=0)=>({v:1,sv:2,g,t:Date.now(),day:1,ph:'farm',coins:START,lv:1,xp:0,rep:20,rain:false,rainN:true,hot:'omelet',hotN:'krapao',
- st:{},gd:{},up:{},on:['omelet','krapao'],gf:'prik',gr:[],sd:{},wt:6,eggs:0,hn:[],inc:0,fh:false,pg:[],fp:false,tm:0,hc:0,hold:{},mute:false,td:null,best:0,pl:[]});
+ st:{},gd:{},up:{},on:['omelet','krapao'],gf:'prik',gr:[],sd:{},wt:6,bj:null,eggs:0,hn:[],inc:0,fh:false,pg:[],fp:false,tm:0,hc:0,hold:{},mute:false,td:null,best:0,pl:[]});
 const newTd=()=>({n:0,food:0,tip:0,gift:0,ng:0,mad:0,spent:0,hap:0,p3:0});
 let S=fresh(),seed='dig',dirty=false;S.td=newTd();
 function clean(o){
@@ -159,7 +162,7 @@ function clean(o){
  s.st=bag(o.st,Object.keys(G));s.gd=bag(o.gd,Object.keys(F));{const all=Object.keys(M).filter(d=>M[d].lv<=s.lv);s.on=Array.isArray(o.on)?[...new Set(o.on.filter(d=>all.includes(d)))].slice(0,MAXM):all.filter(d=>!o.off?.[d]).slice(-MAXM)}s.hold=bag(o.hold,Object.keys(G));
  for(const k in U)if(o.up?.[k])s.up[k]=I(o.up[k],0,0,U[k].c.length);
  s.tm=N(o.tm,0,0,DAY);s.mute=!!o.mute;s.best=N(o.best,0);s.td={...newTd()};if(o.td)for(const k in s.td)s.td[k]=N(o.td[k],0);
- s.eggs=I(o.eggs,0,0,99);s.fh=!!o.fh;s.fp=!!o.fp;s.gf=Object.hasOwn(F,o.gf)&&F[o.gf].lv<=s.lv?o.gf:'prik';s.pg=(Array.isArray(o.pg)?o.pg:[]).slice(0,2*(s.up.pen||0)).map(v=>I(v,0,0,GP));s.hn=(Array.isArray(o.hn)?o.hn:[]).slice(0,2*(s.up.coop||0)).map(v=>I(v,0,0,99));s.inc=I(o.inc,0,0,3);s.sd=bag(o.sd,Object.keys(G).filter(k=>G[k].seed));s.wt=I(o.wt,6,0,24);s.gr=Array.from({length:s.up.plot||0},(_,i)=>I(o.gr?.[i],0,0,2));
+ s.eggs=I(o.eggs,0,0,99);s.fh=!!o.fh;s.fp=!!o.fp;s.gf=Object.hasOwn(F,o.gf)&&F[o.gf].lv<=s.lv?o.gf:'prik';s.pg=(Array.isArray(o.pg)?o.pg:[]).slice(0,2*(s.up.pen||0)).map(v=>I(v,0,0,GP));s.hn=(Array.isArray(o.hn)?o.hn:[]).slice(0,2*(s.up.coop||0)).map(v=>I(v,0,0,99));s.inc=I(o.inc,0,0,3);s.bj=o.bj&&Object.hasOwn(JOB,o.bj.k)&&(s.up[o.bj.k]||0)<JOB[o.bj.k].length?{k:o.bj.k,d:I(o.bj.d,1,1,5)}:null;s.sd=bag(o.sd,Object.keys(G).filter(k=>G[k].seed));s.wt=I(o.wt,6,0,24);s.gr=Array.from({length:s.up.plot||0},(_,i)=>I(o.gr?.[i],0,0,2));
  s.pl=Array.from({length:s.up.plot||0},(_,i)=>{const p=o.pl[i];return p&&Object.hasOwn(G,p.c)&&G[p.c].seed?{c:p.c,g:I(p.g,0,0,99),w:!!p.w,n:I(p.n,0,0,(G[p.c].max||1)-1)}:null});
  for(const k in s.hold)s.st[k]=(s.st[k]||0)+s.hold[k];s.hold={};s.coins+=N(o.hc,0);
  return s}
@@ -229,7 +232,7 @@ const el=(t,p={},...k)=>{const n=document.createElement(t);Object.assign(n,p);n.
 const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join(''), dk=(a,k=.28)=>mix(a,'#3a1440',k), lt=(a,k=.3)=>mix(a,'#fff4c8',k);
 const SK=['#f2bd90','#dd9a68','#b87848'],HR=['#3a2230','#6a3a22','#4a3350','#a8622e','#b8b4c4'],SH=['#d84a42','#3a80b8','#f0b030','#d870a0','#4a9a5a','#ece2cc','#7a5ab0'],PC={};
 /* hat 0=ไม่มี 1=งอบ 2=หมวกนักท่องเที่ยว 3=หมวกกุ๊ก 4=ชาวนา(ตัวเรา) */
-function man(s,pose=0,hat=0,dir=0){const key=[s,pose,hat,dir].join();if(PC[key])return PC[key];const c=cvs(20,32),g=c.getContext('2d');g.translate(2,4);const[r,e]=pen(g),me=hat>3,sk=SK[s%3],sd=dk(sk,.2),hr=HR[(s*3+1)%5],hl=lt(hr,.25),sh=hat===3?'#f4efe4':hat===6?'#e0a030':me?'#2f5a9a':SH[s%7],ss=dk(sh),girl=s%2&&!me,bk=dir===1,si=dir===2;
+function man(s,pose=0,hat=0,dir=0){const key=[s,pose,hat,dir].join();if(PC[key])return PC[key];const c=cvs(20,32),g=c.getContext('2d');g.translate(2,4);const[r,e]=pen(g),me=hat>3&&hat<7,sk=SK[s%3],sd=dk(sk,.2),hr=HR[(s*3+1)%5],hl=lt(hr,.25),sh=hat===3?'#f4efe4':hat===6?'#e0a030':me?'#2f5a9a':SH[s%7],ss=dk(sh),girl=s%2&&!me,bk=dir===1,si=dir===2;
  if(pose<2){const a=pose?1:0;r(5,20,3,5-a,'#3a4a78');r(9,20,3,4+a,'#2e3a64');r(5,20,7,2,'#3a4a78');r(4+(si?1:0),24-a,4,2,'#5a3020');r(9,23+a,4-(si?0:1),2,'#4a2618')}
  if(girl&&!bk)r(3,5,11,10,dk(hr));
  r(4,13,9,8,sh);r(11,13,2,8,ss);r(4,19,9,1,ss);r(4,13,9,1,lt(sh,.2));if(s%4===1&&!me)for(let i=0;i<3;i++)r(4,15+i*2,9,1,lt(sh,.45));if(me){r(5,17,7,1,'#d84a42');r(8,13,1,4,'#9ac0e8')}if(hat===3&&!bk){r(5,15,7,6,'#d84a42');r(5,15,7,1,'#f08a70')}
@@ -238,9 +241,10 @@ function man(s,pose=0,hat=0,dir=0){const key=[s,pose,hat,dir].join();if(PC[key])
  if(bk){e(3,2,11,girl?12:10,hr);r(4,4,5,2,hl)}
  else if(si){r(3,5,5,girl?8:5,hr);r(8,5,6,2,hr);r(8,7,5,1,sk);r(11,8,1,3,'#2a1828');r(13,10,1,1,sd)}
  else{r(3,5,2,girl?8:4,hr);r(12,5,2,girl?8:4,dk(hr));if(girl)r(5,5,4,1,hr);else r(8,5,4,1,hr);r(6,8,1,3,'#2a1828');r(10,8,1,3,'#2a1828');r(5,8,1,1,'#fff');r(11,8,1,1,'#fff');r(5,11,1,1,'#e88a70');r(11,11,1,1,'#e88a70');r(8,11,2,1,'#a04838')}
- if(hat>4){if(!bk){r(si?7:5,15,si?5:7,6,hat===6?'#2f8080':'#fff4dc');r(si?7:5,15,si?5:7,1,hat===6?'#68c0b4':'#d84a42')}r(3,4,11,2,hat===6?'#2f8080':'#d84a42');r(3,4,11,1,hat===6?'#68c0b4':'#f08a70')}
+ if(hat>4&&hat<7){if(!bk){r(si?7:5,15,si?5:7,6,hat===6?'#2f8080':'#fff4dc');r(si?7:5,15,si?5:7,1,hat===6?'#68c0b4':'#d84a42')}r(3,4,11,2,hat===6?'#2f8080':'#d84a42');r(3,4,11,1,hat===6?'#68c0b4':'#f08a70')}
  if(hat===1||hat===4){r(0,4,17,2,'#c9963e');r(0,4,17,1,'#f0cc78');r(2,2,13,2,'#e4b85c');r(4,0,9,2,'#f0cc78');r(6,-2,5,2,'#e4b85c');r(4,3,1,1,'#a8742a');r(8,1,1,1,'#a8742a');r(12,3,1,1,'#a8742a')}
  if(hat===2){r(1,4,15,2,'#fff0c8');r(1,5,15,1,'#d8c088');e(4,-1,9,6,'#fff0c8');r(4,3,9,1,'#d84a42')}
+ if(hat===7){r(2,4,13,2,'#d08a10');e(3,-1,11,9,'#ffc22e');r(3,4,11,1,'#ffe08a');r(7,-1,2,5,'#ffe9a0')}
  if(hat===3){r(4,1,9,3,'#d8d4d0');e(3,-3,11,6,'#fffaf0');r(5,-2,1,5,'#d8d4d0');r(9,-2,1,5,'#d8d4d0')}
  return PC[key]=outline(c,'#2e1424')}
 const HEN=(()=>{const c=cvs(14,14),[r,e]=pen(c.getContext('2d'));e(1,5,9,7,'#f8f0e0');r(3,8,5,2,'#d8c8b8');e(7,2,5,6,'#fffaf0');r(8,1,3,1,'#e03a30');r(12,4,1,1,'#f0a030');r(10,4,1,1,'#2a1828');r(1,4,2,3,'#d8c8b8');r(4,12,1,1,'#f0a030');r(7,12,1,1,'#f0a030');return outline(c,'#5a3028')})();
@@ -328,13 +332,19 @@ function farmBg(){const X0=-ox,X1=vw-ox,Y0=-oy,Y1=vh-oy,W=X1-X0,H=Y1-Y0,rx=i=>X0
 let me={x:70,y:90,w:0,d:0,f:false,a:0,k:''};
 function meGo(i,k,at){const p=plotAt(i);[me.tx,me.ty]=at||[p.x+10,p.y+27];me.k=k;me.a=0;me.go=true}
 function meTick(dt){if(!me.go){me.a=Math.max(0,me.a-dt);return}const dx=me.tx-me.x,dy=me.ty-me.y,d=Math.hypot(dx,dy),m=dt*Math.max(95,d*4);if(d<=m){me.x=me.tx;me.y=me.ty;me.go=false;me.a=.45;me.d=1}else{me.x+=dx/d*m;me.y+=dy/d*m;me.d=Math.abs(dx)>Math.abs(dy)?2:dy<0?1:0;me.f=dx<0}}
+/* ที่ก่อสร้าง: โครงไม้ กองไม้ และช่างตอกตะปู */
+function site(x,ext,t,eve){if(!ext){R(x+2,106,54,38,'#b88a52');for(let i=0;i<26;i++)R(x+3+hash(i+x)*50,107+hash(i+60)*36,3,1,i%2?'#a87a44':'#dcb880');for(const a of[8,26,44]){R(x+a,104,3,24,'#8a5028');R(x+a,104,1,24,'#d09450')}for(const b of[104,114,124]){R(x+6,b,43,2.5,'#c98a4e');R(x+6,b,43,.5,'#f0b878')}for(let j=0;j<9;j++){R(x+10+j*2,103-j,2,2,'#8a5028');R(x+45-j*2,103-j,2,2,'#8a5028')}}
+ for(let i=0;i<4;i++){const y=143-i*3;R(x+4+i,y,20-i*2,3,'#5a2c1a');R(x+4+i,y,20-i*2,2,i%2?'#d09450':'#e0a868');E(x+22-i,y,3,3,'#f4d8a0')}
+ if(eve)return;const h=t*3%1<.4,X=x+34,Y=118;E(X+3,Y+25,14,4,'#1e102044');spr(man(6,h?1:0,7,2),X,Y-1,true);R(X-5,h?Y+17:Y+9,8,2,'#a8683a');R(X-8,h?Y+14:Y+6,4,7,'#8795a2');R(X-8,h?Y+14:Y+6,1,7,'#dbe4ec');if(h){R(X-12,Y+16,2,1,'#ffe27a');R(X-11,Y+12,1,2,'#ffe27a')}
+ bub(x+33,97,24,'#fffaf0',10);text(`${S.bj.d} วัน`,x+45,105,7.5,'#3d1c10')}
 function farm(t){const eve=S.ph==='eve',rn=S.rain&&!eve,ok=S.ph==='farm';layer('f',[vw,vh,nPlot(),up('coop')>0,up('pen')>0,up('inc'),built(),S.fh,S.fp].join(),farmBg);
  if(built())for(let i=0;i<4;i++){const p=(t*.35+i/4)%1;c.globalAlpha=.55*(1-p);E(52+Math.sin(t+i*2)*2+p*7,12-p*16,5+p*5,4+p*4,'#fff4e0');c.globalAlpha=1}
  /* ไก่ */
  if(up('coop')){if(S.inc){glow(48,115,11,'#ffb848','cc');E(46,112,5,6,'#8a5a30');E(46.5,112,4,5,'#fff6e4')}for(let i=0;i<Math.min(8,S.eggs);i++){const x=12+i%4*6,y=127+(i>3?7:0);E(x,y,5,6,'#8a5a30');E(x+.5,y,4,5,'#fff6e4');R(x+1,y+1,1,1,'#fff')}S.hn.forEach((a,i)=>{const p=t*(a<GH?.6:.3)+i*2.1,x=30+Math.sin(p)*13+(i%3-1)*5-4,y=106+i*4.5,L=Math.cos(p)<0,h=Math.sin(t*9+i)>.6?1:0;if(a<GH){E(x+3,y+12,6,2,'#1e402c44');spr(CHICK,x+2,y+5-h,L)}else{E(x+2,y+11,9,3,'#1e402c44');spr(HEN,x,y-h,L)}})}
- else sign(32,126,'เล้าไก่',fmt(U.coop.c[0]));
+ else if(S.bj?.k!=='coop')sign(32,126,'เล้าไก่',fmt(jobCost('coop')));
  if(up('pen')){S.pg.forEach((g,i)=>{const p=t*.2+i*1.7,x=82+Math.sin(p)*10+(i%2)*9-6,y=110+i*6.5;E(x+3,y+14,16,4,'#1e402c44');spr(PIG[g>=GP-1?1:0],x,y-(g>=GP&&t*4%2<1?1:0),Math.cos(p)<0)})}
- else sign(95,126,'คอกหมู',fmt(U.pen.c[0]));
+ else if(S.bj?.k!=='pen')sign(95,126,'คอกหมู',fmt(jobCost('pen')));
+ if(S.bj)site(S.bj.k==='coop'?4:66,up(S.bj.k)>0,t,eve);
  if(up('coop')){vf(3,104,42);vf(60,104,42);pf(3,148,60)}if(up('pen')){vf(65,104,42,1);vf(122,104,42,1);pf(65,148,60,1)}
  for(let i=0;i<=nPlot()&&i<12;i++){const p=plotAt(i);if(i===nPlot()){sign(p.x+27,p.y+13,'แปลงผัก',fmt(U.plot.c[i]));continue}
   const q=S.pl[i],wet=q?.w||S.rain,A=wet?['#6a3c26','#55301f','#84503a','#40221a']:['#a8683a','#8c5230','#c98a50','#6e3e24'];
@@ -454,11 +464,11 @@ function refill(){meGo(0,'w',[118,86]);if(S.wt>=wmax())toast('น้ำเต็
 /* ===== เลี้ยงสัตว์ ===== */
 function feed2(k,n,x,y){const c=FEED[k]*n;if(S.coins<c){toast(`ค่าอาหาร ${c} เงินไม่พอ`);no();return false}S.coins-=c;S.td.spent+=c;pop(x,y,`ให้อาหาร -${c}`,'#ffe27a');beep(480,.1);return true}
 function buyPet(k){const L=k==='hen'?S.hn:S.pg,b=k==='hen'?'coop':'pen';if(L.length>=2*up(b)){toast(`${U[b].n}เต็มแล้ว ขยายที่ต่อเติม`);no();return}if(S.coins<PRICE[k]){no();return}S.coins-=PRICE[k];S.td.spent+=PRICE[k];L.push(k==='hen'?GH:0);ding();mark();if(cur)cur()}
-function henYard(){if(!up('coop')){buy('coop');return}meGo(0,'s',[40,128]);if(S.eggs){S.st.egg=(S.st.egg||0)+S.eggs;pop(32,112,`ไข่ +${S.eggs}`);S.eggs=0;ding();mark();return}henSheet()}
+function henYard(){if(S.bj?.k==='coop'&&!up('coop')){toast(`ช่างกำลังสร้างเล้าไก่ อีก ${S.bj.d} วัน`);return}if(!up('coop')){buy('coop');return}meGo(0,'s',[40,128]);if(S.eggs){S.st.egg=(S.st.egg||0)+S.eggs;pop(32,112,`ไข่ +${S.eggs}`);S.eggs=0;ding();mark();return}henSheet()}
 function henSheet(){sheet('เล้าไก่',()=>{const n=S.hn.length,ad=S.hn.filter(a=>a>=GH).length,mx=2*up('coop'),c=FEED.hen*n;put(item('hen',`ไก่ ${ad} ตัว${n>ad?` ลูกเจี๊ยบ ${n-ad} ตัว`:''}`,`อยู่ได้ ${mx} ตัว ให้อาหารทุกวัน ไก่โตออกไข่ตัวละ 2 ฟองในเช้าถัดไป`,btn(S.fh?'อิ่มแล้ว':`ให้อาหาร ${c}`,()=>{if(feed2('hen',n,32,112)){S.fh=true;mark();cur()}},'go',S.fh||!n||S.coins<c)),
  item('egg','ตู้ฟักไข่',!up('inc')?'ซื้อตู้ฟักที่ต่อเติม แล้วฟักไข่เป็นลูกเจี๊ยบได้':S.inc?`กำลังฟัก อีก ${S.inc} คืน`:`ใช้ไข่ 1 ฟอง (มี ${S.st.egg||0}) 3 คืนฟักเป็นตัว แล้วโตใน ${GH} วัน`,up('inc')?btn(S.inc?'กำลังฟัก':'ใส่ไข่',()=>{S.st.egg--;S.inc=3;ding();mark();cur()},'go',!!S.inc||!(S.st.egg>0)||n>=mx):btn(fmt(U.inc.c[0]),()=>buy('inc'),'go',S.coins<U.inc.c[0])),
  item('hen','ซื้อแม่ไก่','โตแล้ว ให้อาหารวันนี้ พรุ่งนี้ได้ไข่',btn(fmt(PRICE.hen),()=>buyPet('hen'),'go',S.coins<PRICE.hen||n>=mx)))})}
-function pigPen(){if(!up('pen')){buy('pen');return}meGo(0,'s',[106,128]);const R1=S.pg.filter(g=>g>=GP).length;if(R1){S.st.pork=(S.st.pork||0)+R1*PORK;S.pg=S.pg.filter(g=>g<GP);pop(95,112,`เนื้อหมู +${R1*PORK}`);ding();mark();return}pigSheet()}
+function pigPen(){if(S.bj?.k==='pen'&&!up('pen')){toast(`ช่างกำลังสร้างคอกหมู อีก ${S.bj.d} วัน`);return}if(!up('pen')){buy('pen');return}meGo(0,'s',[106,128]);const R1=S.pg.filter(g=>g>=GP).length;if(R1){S.st.pork=(S.st.pork||0)+R1*PORK;S.pg=S.pg.filter(g=>g<GP);pop(95,112,`เนื้อหมู +${R1*PORK}`);ding();mark();return}pigSheet()}
 function pigSheet(){sheet('คอกหมู',()=>{const n=S.pg.length,mx=2*up('pen'),c=FEED.pig*n;put(item('pig',`หมู ${n} ตัว`,n?`อยู่ได้ ${mx} ตัว ${S.pg.map((g,i)=>`ตัวที่ ${i+1} อีก ${GP-g} วัน`).join(' ')}`:`อยู่ได้ ${mx} ตัว ยังไม่มีหมู`,btn(S.fp?'อิ่มแล้ว':`ให้อาหาร ${c}`,()=>{if(feed2('pig',n,95,112)){S.fp=true;mark();cur()}},'go',S.fp||!n||S.coins<c)),item('pork','ซื้อลูกหมู',`ให้อาหารครบ ${GP} วัน ได้เนื้อหมู ${PORK} ชิ้น`,btn(fmt(PRICE.pig),()=>buyPet('pig'),'go',S.coins<PRICE.pig||n>=mx)))})}
 let seen=null,rot=false;const pt=e=>{const b=cv.getBoundingClientRect();return rot?[(e.clientY-b.top)/sc-ox,(b.right-e.clientX)/sc-oy]:[(e.clientX-b.left)/sc-ox,(e.clientY-b.top)/sc-oy]},inn=(p,x,y)=>x>=p.x&&x<p.x+p.w&&y>=p.y&&y<p.y+p.h;
 const farmHit=(x,y,first)=>{for(let i=0;i<Math.min(12,nPlot()+1);i++)if(inn(plotAt(i),x,y)&&!seen.has(i)&&(first||i<nPlot())){seen.add(i);touchPlot(i);return true}};
@@ -602,8 +612,8 @@ function evening(){for(const w of[wk,hp])for(let i=0;i<2;i++)putGift(w);for(cons
 /* พักร้านหนึ่งวัน ผักโตและสัตว์โตตามปกติ */
 function restSheet(){sheet('พักร้านวันนี้ไหม',()=>put(el('p',{textContent:'ข้ามไปเช้าวันใหม่โดยไม่เปิดร้าน ผักที่รดน้ำแล้วและสัตว์ที่ให้อาหารแล้วจะโตตามปกติ'}),el('div',{className:'row'},btn('ยังก่อน',()=>shut()),btn('เข้านอน',()=>{S.ph='eve';nextDay()},'go'))))}
 function nextDay(){if(S.ph!=='eve')return;S.day++;for(const q of S.pl)if(q){if(q.w||S.rain)q.g=Math.min(99,q.g+1);q.w=up('water')>0}
- const eg=S.fh?S.hn.filter(a=>a>=GH).length*2:0;let hatch=false;S.eggs=Math.min(36,S.eggs+eg);if(S.fh)S.hn=S.hn.map(a=>a+1);if(S.fp)S.pg=S.pg.map(g=>Math.min(GP,g+1));S.fh=S.fp=false;if(S.inc&&--S.inc===0&&S.hn.length<2*up('coop')){S.hn.push(0);hatch=true}S.rain=S.rainN;S.rainN=Math.random()<.25;S.hot=S.hotN;S.hotN=pick(open1(M).filter(d=>d!==S.hot).concat(open1(M).slice(-1)));S.td=newTd();S.ph='farm';delete S.rot;delete S.nl;
- let msg=`วันที่ ${S.day} เช้าแล้ว${eg?` ไก่ออกไข่ ${eg} ฟอง`:''}${hatch?' ลูกเจี๊ยบฟักแล้ว':''}${S.pg.some(g=>g>=GP)?' หมูโตเต็มที่แล้ว':''}`;if(S.coins<60&&!(built()&&sells().length)){S.coins+=90;msg='ป้าข้างบ้านเห็นเงินหมด เอาทุนมาให้ 90'}toast(msg);shut(true);mark(true);render()}
+ const eg=S.fh?S.hn.filter(a=>a>=GH).length*2:0;let hatch=false,made='';if(S.bj&&--S.bj.d<1){const k=S.bj.k;S.up[k]=up(k)+1;made=U[k].n;S.bj=null}S.eggs=Math.min(36,S.eggs+eg);if(S.fh)S.hn=S.hn.map(a=>a+1);if(S.fp)S.pg=S.pg.map(g=>Math.min(GP,g+1));S.fh=S.fp=false;if(S.inc&&--S.inc===0&&S.hn.length<2*up('coop')){S.hn.push(0);hatch=true}S.rain=S.rainN;S.rainN=Math.random()<.25;S.hot=S.hotN;S.hotN=pick(open1(M).filter(d=>d!==S.hot).concat(open1(M).slice(-1)));S.td=newTd();S.ph='farm';delete S.rot;delete S.nl;
+ let msg=`วันที่ ${S.day} เช้าแล้ว${eg?` ไก่ออกไข่ ${eg} ฟอง`:''}${made?` ช่างสร้าง${made}เสร็จแล้ว`:''}${hatch?' ลูกเจี๊ยบฟักแล้ว':''}${S.pg.some(g=>g>=GP)?' หมูโตเต็มที่แล้ว':''}`;if(S.coins<60&&!(built()&&sells().length)){S.coins+=90;msg='ป้าข้างบ้านเห็นเงินหมด เอาทุนมาให้ 90'}toast(msg);shut(true);mark(true);render()}
 
 /* ===== แผ่นเมนู ===== */
 let lock=false,cur=null;
@@ -617,12 +627,15 @@ const btn=(t,f,cl='alt',dis=false)=>{const b=el('button',{className:cl,textConte
 function market(tab=0){sheet('ตลาดเช้า',()=>{const g3=t=>el('h3',{textContent:t}),b=(o,k,p,n)=>btn(`${n} = ${p*n}`,()=>{if(S.coins<p*n){no();return}S.coins-=p*n;S.td.spent+=p*n;o[k]=(o[k]||0)+n;beep(640);mark();cur()},'alt',S.coins<p*n),
  sd=[g3('เมล็ดพันธุ์'),...open1(G).filter(k=>G[k].seed).map(k=>item(k,'เมล็ด'+G[k].n,`มี ${S.sd[k]||0} ถุง โต ${G[k].d} วัน ได้ ${G[k].y} ชิ้น${G[k].re?` เก็บได้ ${G[k].max} ครั้ง ทุก ${G[k].re} วัน แล้วปลูกใหม่`:''}`,b(S.sd,k,G[k].seed,1),b(S.sd,k,G[k].seed,3)))],
  st=[g3('วัตถุดิบ ของจากฟาร์มถูกกว่า'),...['rice','egg','pork','shrimp','basil','chili','papaya','banana','coco','lemon','mango'].filter(k=>G[k].lv<=S.lv).map(k=>item(k,G[k].n,`มี ${S.st[k]||0} ชิ้นละ ${G[k].buy}`,b(S.st,k,G[k].buy,1),b(S.st,k,G[k].buy,5)))],
- pt=[g3('สัตว์เลี้ยง'),item('hen','แม่ไก่',up('coop')?`มี ${S.hn.length}/${2*up('coop')} ตัว`:'ต้องมีเล้าไก่ก่อน',btn(fmt(PRICE.hen),()=>buyPet('hen'),'alt',S.coins<PRICE.hen||S.hn.length>=2*up('coop'))),item('pig','ลูกหมู',up('pen')?`มี ${S.pg.length}/${2*up('pen')} ตัว`:'ต้องมีคอกหมูก่อน',btn(fmt(PRICE.pig),()=>buyPet('pig'),'alt',S.coins<PRICE.pig||S.pg.length>=2*up('pen')))];
+ pt=[g3('สัตว์เลี้ยง'),item('hen','แม่ไก่',up('coop')?`มี ${S.hn.length}/${2*up('coop')} ตัว`:'ต้องจ้างช่างสร้างเล้าไก่ก่อน',btn(fmt(PRICE.hen),()=>buyPet('hen'),'alt',S.coins<PRICE.hen||S.hn.length>=2*up('coop'))),item('pig','ลูกหมู',up('pen')?`มี ${S.pg.length}/${2*up('pen')} ตัว`:'ต้องจ้างช่างสร้างคอกหมูก่อน',btn(fmt(PRICE.pig),()=>buyPet('pig'),'alt',S.coins<PRICE.pig||S.pg.length>=2*up('pen')))];
  put(el('p',{textContent:`มีเงิน ${fmt(S.coins)}`}),...(tab===1?[...st,...sd,...pt]:[...sd,...st,...pt]))})}
 const nextUn=o=>{const k=Object.keys(o).find(k=>o[k].lv>S.lv);return k?[item(k,o[k].n,`ปลดล็อกที่ร้านระดับ ${o[k].lv}`)]:[]};
 function menuSheet(){sheet('เมนูวันนี้',()=>put(el('p',{textContent:`เลือกขายได้วันละ ${MAXM} เมนู ตอนนี้เลือก ${S.on.length}`}),...open1(M).map(d=>{const on=S.on.includes(d),s=need(M[d].u);const l=lack(d);if(l.length)s.append(el('br'),el('span',{className:'no',textContent:`ต้องซื้อ${l.map(k=>U[k].n).join(' ')}ก่อน`}));s.append(el('br'),recipe(d).split(': ')[1],el('br'),`ขาย ${price(d)}${S.hot===d?' (วันนี้คนอยากกิน +40%)':''} ทำได้ ${can(M[d].u)} จาน`);const b=btn(on?'ขายอยู่':'เลือก',()=>{if(on)S.on=S.on.filter(a=>a!==d);else if(S.on.length>=MAXM){b.textContent='ครบแล้ว';no();return}else S.on.push(d);mark();cur()},on?'go':'alt');b.setAttribute('aria-pressed',on);return item(d,M[d].n,s,b)}),...nextUn(M),el('h3',{textContent:'ของฝากวันนี้ เลือกทำได้ 1 อย่าง'}),...(up('rack')?open1(F).map(k=>{const f=F[k],s=need(f.u),l=lack(k);if(l.length)s.append(el('br'),el('span',{className:'no',textContent:`ต้องซื้อ${l.map(a=>U[a].n).join(' ')}ก่อน`}));s.append(el('br'),recipe(k).split(': ')[1],el('br'),`ได้ ${f.y} ชิ้น ขายชิ้นละ ${f.p} บนชั้นมี ${S.gd[k]||0}`);return item(k,f.n,s,btn(S.gf===k?'เลือกอยู่':'เลือก',()=>{S.gf=k;mark();cur()},S.gf===k?'go':'alt'))}):[el('p',{textContent:'ซื้อชั้นของฝากที่หน้าต่อเติมก่อน'})]),...(up('rack')?nextUn(F):[])))}
-function buy(k){const p=U[k].c[up(k)];if(p===undefined)return;if(S.coins<p){toast(`ยังขาดอีก ${fmt(p-S.coins)}`);no();return}S.coins-=p;S.up[k]=up(k)+1;if(k==='plot'){S.pl.push(null);S.gr.push(0)}if(k==='can')S.wt=wmax();if(k==='water')S.pl.forEach(q=>q&&(q.w=true));ding();toast(`ได้${U[k].n}แล้ว`);mark(true);if(cur)cur()}
-function upSheet(){sheet('ต่อเติม',()=>put(el('p',{textContent:`มีเงิน ${fmt(S.coins)}`}),...['หน้าร้าน','ครัว','ฟาร์ม'].flatMap(g=>[el('h3',{textContent:g}),...Object.keys(U).filter(k=>U[k].g===g).map(k=>{const p=U[k].c[up(k)];return item(k,U[k].n,`${U[k].s} (มี ${up(k)}/${U[k].c.length})`,p===undefined?el('b',{textContent:'ครบแล้ว'}):btn(fmt(p),()=>buy(k),'go',S.coins<p))})])))}
+function hire(k){const c=jobCost(k);if(S.bj||!(S.coins>=c)){no();return false}S.coins-=c;S.td.spent+=c;S.bj={k,d:JOB[k][up(k)]};ding();mark(true);toast(`ช่างเริ่มสร้าง${U[k].n}แล้ว เสร็จใน ${S.bj.d} วัน`);return true}
+function hireSheet(k){const back=cur===null?null:upSheet;if(S.bj){toast(`ช่างกำลังสร้าง${U[S.bj.k].n}อยู่ อีก ${S.bj.d} วัน`);no();return}const i=up(k),d=JOB[k][i];if(d===undefined)return;
+ sheet(`จ้างช่าง${i?'ขยาย':'สร้าง'}${U[k].n}`,()=>{const dl=el('dl'),row=(a,b)=>dl.append(el('dt',{textContent:a}),el('dd',{textContent:b})),c=jobCost(k);row('ค่าวัสดุ',fmt(U[k].c[i]));row(`ค่าแรงช่าง ${d} วัน`,fmt(WAGE*d));row('รวม',fmt(c));row('เงินที่มี',fmt(S.coins));put(el('p',{textContent:`${i?'ขยายให้':'สร้างเสร็จแล้ว'}อยู่ได้ ${2*(i+1)} ตัว ระหว่างสร้างทำงานอย่างอื่นและเปิดร้านได้ตามปกติ`}),dl,el('div',{className:'row'},btn('ไว้ก่อน',()=>back?back():shut()),btn(S.coins<c?`ยังขาดอีก ${fmt(c-S.coins)}`:'จ้างเลย',()=>{if(hire(k))shut()},'go',S.coins<c)))})}
+function buy(k){if(JOB[k]){hireSheet(k);return}const p=U[k].c[up(k)];if(p===undefined)return;if(S.coins<p){toast(`ยังขาดอีก ${fmt(p-S.coins)}`);no();return}S.coins-=p;S.up[k]=up(k)+1;if(k==='plot'){S.pl.push(null);S.gr.push(0)}if(k==='can')S.wt=wmax();if(k==='water')S.pl.forEach(q=>q&&(q.w=true));ding();toast(`ได้${U[k].n}แล้ว`);mark(true);if(cur)cur()}
+function upSheet(){sheet('ต่อเติม',()=>put(el('p',{textContent:`มีเงิน ${fmt(S.coins)}`}),...['หน้าร้าน','ครัว','ฟาร์ม'].flatMap(g=>[el('h3',{textContent:g}),...Object.keys(U).filter(k=>U[k].g===g).map(k=>{const p=U[k].c[up(k)];return item(k,U[k].n,`${U[k].s} (มี ${up(k)}/${U[k].c.length})`,p===undefined?el('b',{textContent:'ครบแล้ว'}):S.bj?.k===k?el('b',{textContent:`อีก ${S.bj.d} วัน`}):btn(JOB[k]?`จ้าง ${fmt(jobCost(k))}`:fmt(p),()=>buy(k),'go',JOB[k]?false:S.coins<p))})])))}
 function closeSheet(){sheet('ปิดร้านเลยไหม',()=>{const n=cust.filter(q=>q.st!=='out').length;put(el('p',{textContent:`ยังเหลือเวลาเปิดร้านอีก ${clockTxt(20-hourNow())} ชั่วโมงในเกม ถ้าปิดจะไม่มีลูกค้าใหม่เข้ามา${n?` แต่ต้องดูแลลูกค้าที่อยู่ในร้าน ${n} คนให้เสร็จก่อน`:''}`}),el('div',{className:'row'},btn('ขายต่อ',()=>shut()),btn('ปิดร้าน',()=>{S.tm=0;shut();ui()},'go')))})}
 function setSheet(){let rs=0;sheet('ตั้งค่า',()=>{const line=(t,d,b)=>el('div',{className:'it'},el('div',{},el('b',{textContent:t}),el('small',{textContent:d})),b),tall=innerHeight>innerWidth*1.05;const b=btn('รีเซ็ต',()=>{if(!rs){rs=1;b.textContent='ยืนยันลบทั้งหมด';b.className='go';return}const g=S.g+1,m=S.mute;S=fresh(g);S.td=newTd();S.mute=m;seed='dig';me.x=70;me.y=90;me.go=false;resetShop();shut(true);mark(true);render();toast('เริ่มเกมใหม่แล้ว')});
  put(line('เสียง',S.mute?'ปิดอยู่':'เปิดอยู่',btn(S.mute?'เปิดเสียง':'ปิดเสียง',()=>{S.mute=!S.mute;beep();mark();cur()})),...(tall?[line('หมุนจอ',rot?'หมุนเป็นแนวนอนอยู่':'แสดงแนวตั้งอยู่',btn(rot?'เลิกหมุน':'หมุนเป็นแนวนอน',()=>{flip();cur()}))]:[]),line('เวอร์ชัน',BUILD==='dev'?'รุ่นทดสอบ':BUILD,btn('เช็กอัปเดต',()=>checkUpdate(true))),line('รีเซ็ตเกม','ลบเซฟนี้แล้วเริ่มใหม่จากที่ดินเปล่า กู้คืนไม่ได้',b))})}
@@ -669,7 +682,7 @@ function adopt(o){S=o;resetShop();if(G[seed]&&!S.sd[seed])seed='can';shut(true);
 async function link(){try{const C=window.claude;if(!C?.use)return;const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!user)return;doc=db.doc('data/users/'+await user.id()+'/krua');const s=await doc.get();if(s.metadata?.fromCache)return;const o=s.exists?clean(s.data()):null;if(o&&newer(o,S)){adopt(o);save()}cloudOk=true;push()}catch{}}
 /* ===== อัปเดต ===== ไอคอนหน้าโฮมแคชหน้าเก่าไว้ เลยต้องถามเลขรุ่นล่าสุดเอง BUILD ต้องตรงกับ version.json
  ระหว่างเปิดร้านจะรอจนปิดร้านก่อนค่อยโหลดใหม่ */
-const BUILD='270101.2300';let newV='';
+const BUILD='270101.2308';let newV='';
 async function checkUpdate(manual){if(BUILD==='dev'){if(manual)toast('รุ่นทดสอบ ไม่มีการเช็กอัปเดต');return}try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)throw 0;const v=String((await q.json()).v);
   if(v===BUILD){if(manual)toast('เป็นรุ่นล่าสุดแล้ว');return}if(new URLSearchParams(location.search).get('v')===v&&!manual)return;newV=v;applyUpdate(manual)}catch{if(manual)toast('เช็กอัปเดตไม่ได้ ลองใหม่ตอนมีเน็ต')}}
 function applyUpdate(force){if(!newV||S.ph==='shop'&&!force)return;const v=newV;newV='';save();toast('มีรุ่นใหม่ กำลังอัปเดต');setTimeout(()=>{save();location.replace(location.pathname+'?v='+encodeURIComponent(v)+'&r='+Date.now())},900)}
