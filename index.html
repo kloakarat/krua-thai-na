@@ -394,7 +394,7 @@ const bar=(x,y,w,f,k,b='#7a4424')=>{R(x-1,y-1,w+2,5,'#3d1c10');R(x,y,w,3,b);R(x,
 function drawSt(s,t){const x=s.x,o=s.o,work=s.st==='work',rdy=ready(s),hov=Math.round(Math.sin(t*6));
  if(s.ty==='rice'){E(x-14,106,28,7,'#3d1c1044');E(x-13,89,26,22,'#3d1c10');E(x-12,90,24,20,'#f4efe4');R(x-12,97,24,7,'#f4efe4');R(x+6,95,5,11,'#d0c4b8');R(x-12,98,24,2,'#d8402f');E(x-10,87,20,9,'#3d1c10');E(x-9,88,18,7,'#c8d4dc');E(x-8,88,13,4,'#fff');R(x-2,86,4,2,'#3d1c10');R(x-2,103,4,3,'#ffb060');const ck=s.st==='cook';if(ck)for(let i=0;i<4;i++){const q=(t*.9+i/4)%1;c.globalAlpha=.7*(1-q);E(x-8+i*4,85-q*14,5,5,'#fff');c.globalAlpha=1}
   if(s.n>0){E(x-9,87,18,8,'#3d1c10');E(x-8,86,16,7,'#fff');R(x-4,88,2,1,'#dce4ec');R(x+2,87,2,1,'#dce4ec');E(x+6,82,11,11,'#3d1c10');E(x+7,83,9,9,'#2f8080');text(s.n,x+11.5,90,7.5,'#fff')}
-  if(ck)bar(x-13,112,26,s.t/RICE,'#ffcf4a');if(!work)text(ck?'กำลังหุง':s.n?'ข้าวสุก':'หุงข้าว',x,ck?110:116.5,7.5,s.n||ck?'#fff2d0':t*2%2<1?'#ffe27a':'#ffb0a0','#3d1c10')}
+  if(ck)bar(x-13,112,26,s.t/RICE,'#ffcf4a');if(!work)text(ck?'กำลังหุง':s.n?'ข้าวสุก':'หุงข้าว',x+5,ck?110:116.5,7.5,s.n||ck?'#fff2d0':t*2%2<1?'#ffe27a':'#ffb0a0','#3d1c10');{const n=Math.max(0,rawRice()-s.n),q=n>9?15:11;E(x-17,97,9,13,'#3d1c10');E(x-16,98,7,11,'#e8d0a0');R(x-15,97,5,2,'#a8683a');R(x-14-q/2-1,88,q+2,9,'#3d1c10');R(x-14-q/2,89,q,7,n?n<3?'#ffb92e':'#fff6dc':'#e03a28');text(n,x-14,95,7.5,n?'#3d1c10':'#fff')}}
  if(s.ty==='board'){R(x-15,94,30,17,'#4a2418');R(x-14,94,28,14,'#d8965a');R(x-14,94,28,1,'#f8c888');for(let j=0;j<3;j++)R(x-12,97+j*4,24,.5,'#b87440');R(x-14,108,28,2,'#8a4e28');
   if(o&&s.st==='fill')s.got.forEach((g,i)=>spr(ic(g),x-16+i%3*7,89+(i>2?4:0)));
   if(work){for(let j=0;j<12;j++)R(x-11+(j*7)%20,97+(j*5)%9,3,1.5,['#3d8a3c','#ea3b36','#ffd8a8','#6cc04a'][j%4]);const d=t*9%1<.5;R(x+2,d?91:86,2,13,'#dce6ea');R(x+4,d?91:86,2,13,'#9aa8b4');R(x+2,d?83:78,4,8,'#5a2c1a')}
@@ -425,7 +425,7 @@ function shop(t){layer('s',[vw,vh,S.rain,up('rack')>0,nTable()>2].join(),shopBg)
  /* ใบสั่ง */
  const O=orders();O.slice(0,6).forEach((q,i)=>{const x=5+i*33,f=q.pat/WAIT;R(x+12,3,4,5,'#d8402f');R(x-1,7,30,25,'#5a2c1a');R(x,7,28,24,q.gift?'#d8f0c0':f<.25&&t*4%2<1?'#ffc8b8':'#fffaf0');spr(ic(q.dish),x-1,7);const r=q.r,p=[q.need.length<1,...(r.pr?[q.pd]:[]),...(r.ck?[q.cd]:[]),...(r.rc?[!q.rn]:[])];p.forEach((v,j)=>R(x+19,9+j*4,6,3,v?'#58b840':'#dcc8a8'));R(x+1,27,26*f,2.5,f>.5?'#7cc848':f>.25?'#ffb92e':'#e83028')});
  /* ถาดวัตถุดิบ */
- for(const s of K)if(s.ty==='tray'){const w=s.w-3,n=O.filter(q=>q.need.includes(s.g)).length;R(s.x-w/2-1,39,w+2,16,'#4a5866');R(s.x-w/2,40,w,14,n?'#fff0b0':'#aebac4');R(s.x-w/2,40,w,1,'#eef6f8');R(s.x-w/2+1,42,w-2,10,n?'#f0c860':'#8796a2');const I=ic(gi(s.g));if(w>24){spr(I,s.x-13,36);spr(I,s.x-5,38)}else spr(I,s.x-9,37);if(n){E(s.x+w/2-7,34,10,10,'#3d1c10');E(s.x+w/2-6,35,8,8,'#d8402f');text(n,s.x+w/2-2,42,7.5,'#fff')}}
+ for(const s of K)if(s.ty==='tray'){const w=s.w-3,n=O.filter(q=>q.need.includes(s.g)).length;R(s.x-w/2-1,39,w+2,16,'#4a5866');R(s.x-w/2,40,w,14,n?'#fff0b0':'#aebac4');R(s.x-w/2,40,w,1,'#eef6f8');R(s.x-w/2+1,42,w-2,10,n?'#f0c860':'#8796a2');const I=ic(gi(s.g)),left=left2(s.g);if(!left)c.globalAlpha=.3;if(w>24){spr(I,s.x-13,36);spr(I,s.x-5,38)}else spr(I,s.x-9,37);c.globalAlpha=1;{const q=left>9?15:11,k=left?left<3?'#ffb92e':'#fff6dc':'#e03a28';R(s.x-q/2-1,54,q+2,10,'#3d1c10');R(s.x-q/2,55,q,8,k);text(left,s.x,61.8,8,left?'#3d1c10':'#fff')}if(n){E(s.x+w/2-7,34,10,10,'#3d1c10');E(s.x+w/2-6,35,8,8,'#d8402f');text(n,s.x+w/2-2,42,7.5,'#fff')}}
  for(const d of dirt){const h=hash(d.x+d.y);E(d.x-9,d.y+18,18,8,'#6a402666');E(d.x-6,d.y+19,12,6,'#7a4a2a99');E(d.x+4,d.y+16,6,4,'#6a402677');R(d.x-4,d.y+20,3,1,'#c98a50');if(t*2%2<1)R(d.x+2+h*3,d.y+19,1,1,'#fff')}
  const L=[];
  L.push([119,()=>{R(18,113,154,8,'#3d1c1044');ctop(20,92,150,19);R(19,112,152,7,'#3d1c10');tiles(20,112,150,1);for(const s of K)if(['rice','board','krok'].includes(s.ty))drawSt(s,t);for(const[x,o]of[[38,up('pot')],[76,nBoard()],[112,nBoard()>1],[150,up('krok')]])if(!o){R(x-12,96,24,11,'#c8ae82');R(x-11,97,22,9,'#d4bb90')}}]);
@@ -564,6 +564,8 @@ function resetShop(){cust=[];jobs=[];fly=[];dirty2={};spawn=.5;wk=mkW(184);hp=mk
 const orders=()=>[...cust,...jobs].filter(q=>q.st==='sit'&&q.k===2).sort((a,b)=>a.o-b.o);
 /* หม้อข้าว: n=ข้าวสุกที่เหลือ(จาน) work=ซาวข้าว cook=กำลังหุง */
 const ricer=()=>K.find(s=>s.ty==='rice'), rawRice=()=>Math.max(0,(S.st.rice||0)+(S.hold.rice||0)-orders().filter(o=>o.need.includes('rice')).length), ricap=()=>up('pot')>1?10:5;
+/* ของดิบที่ยังเหลือในครัว รวมที่จองให้ออเดอร์แล้วแต่ยังไม่ได้หยิบ */
+const left2=g=>(S.st[g]||0)+(S.hold[g]||0);
 const gi=g=>g==='rice'?'noodle':g;
 function useRice(w,s,say){const o=orders().find(o=>o.rn);if(s.st==='work'){if(w===wk)w.cur={k:'work',s};return}if(s.st==='cook'){say('ข้าวยังไม่สุก');return}
  if(s.n>0&&o&&w.car.length<HOLD){o.rn=false;s.n--;use2({rice:1},-1);w.car.push({k:'rice',o});beep(560,.06);return}
@@ -750,7 +752,7 @@ function adopt(o){S=o;vol();resetShop();if(G[seed]&&!S.sd[seed])seed='can';shut(
 async function link(){try{const C=window.claude;if(!C?.use)return;const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!user)return;doc=db.doc('data/users/'+await user.id()+'/krua');const s=await doc.get();if(s.metadata?.fromCache)return;const o=s.exists?clean(s.data()):null;if(o&&newer(o,S)){adopt(o);save()}cloudOk=true;push()}catch{}}
 /* ===== อัปเดต ===== ไอคอนหน้าโฮมแคชหน้าเก่าไว้ เลยต้องถามเลขรุ่นล่าสุดเอง BUILD ต้องตรงกับ version.json
  ระหว่างเปิดร้านจะรอจนปิดร้านก่อนค่อยโหลดใหม่ */
-const BUILD='270101.2318';let newV='';
+const BUILD='270101.2324';let newV='';
 async function checkUpdate(manual){if(BUILD==='dev'){if(manual)toast('รุ่นทดสอบ ไม่มีการเช็กอัปเดต');return}try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)throw 0;const v=String((await q.json()).v);
   if(v===BUILD){if(manual)toast('เป็นรุ่นล่าสุดแล้ว');return}if(new URLSearchParams(location.search).get('v')===v&&!manual)return;newV=v;applyUpdate(manual)}catch{if(manual)toast('เช็กอัปเดตไม่ได้ ลองใหม่ตอนมีเน็ต')}}
 function applyUpdate(force){if(!newV||S.ph==='shop'&&!force)return;const v=newV;newV='';save();toast('มีรุ่นใหม่ กำลังอัปเดต');setTimeout(()=>{save();location.replace(location.pathname+'?v='+encodeURIComponent(v)+'&r='+Date.now())},900)}
