@@ -18,6 +18,7 @@
 html,body{height:100%}@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 body{margin:0;color-scheme:light;background:var(--dark);color:var(--ink);font:500 15px/1.35 'Chakra Petch','Noto Sans Thai',sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 #app{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;transform-origin:0 0;overflow:hidden}
+#safe{position:absolute;visibility:hidden;pointer-events:none;padding:var(--st) var(--sr) var(--sb) var(--sl)}
 #app.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation}
 button:focus-visible{outline:3px solid #1f5a5c;outline-offset:1px}
@@ -27,7 +28,7 @@ img.i{width:36px;height:36px;image-rendering:pixelated;flex:none}
 .go{background:var(--sun);color:#2b1000;font-weight:700;padding:6px 16px;box-shadow:0 0 0 2px var(--dark),inset 0 3px #ffe08a,inset 0 -4px #d07a10}
 .alt{background:var(--slot);font-weight:700;padding:6px 12px;box-shadow:0 0 0 2px var(--dark),inset 0 3px #ffe3ac,inset 0 -4px #cf9048}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body><div id="app">
+</style></head><body><div id="app"><div id="safe" aria-hidden="true"></div>
 <style>
 header{background:var(--red);color:#fff2d2;border-bottom:3px solid #e0a83a;padding:var(--st) calc(8px + var(--sr)) 0 calc(12px + var(--sl));display:flex;align-items:center;gap:0 12px;position:relative;min-height:44px;flex:none}
 header>*{flex:none}header b{white-space:nowrap}
@@ -232,7 +233,8 @@ const glow=(x,y,r,k,a)=>{const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorS
 /* ฉากนิ่งวาดครั้งเดียวแล้วเก็บไว้ */
 function layer(id,key,fn){let L=LY[id];if(!L||L.key!==key){const v=cvs(vw*2,vh*2);c=v.getContext('2d');c.scale(2,2);c.imageSmoothingEnabled=false;c.translate(ox,oy);fn();c=main;L=LY[id]={key,v}}c.drawImage(L.v,-ox,-oy,vw,vh)}
 document.fonts?.load("700 12px 'Chakra Petch'",'ครัวa').then(()=>LY={}).catch(()=>{});
-function size(){const w=cv.clientWidth,h=cv.clientHeight,H=S.ph==='shop'?180:150;if(!w||!h)return;sc=Math.min(w/376,h/H);vw=Math.ceil(w/sc);vh=Math.ceil(h/sc);cv.width=vw*2;cv.height=vh*2;ox=Math.floor((vw-376)/2);oy=Math.floor((vh-H)*(S.ph==='shop'?.5:.4));LY={}}
+/* พื้นที่ปลอดภัยของจอ (รอยบาก ขีดล่าง) ฉากหลังวาดเต็มจอ แต่ของที่ต้องแตะอยู่ในส่วนที่ไม่โดนบัง */
+function size(){const w=cv.clientWidth,h=cv.clientHeight,sh=S.ph==='shop',H=sh?180:150;if(!w||!h)return;const q=getComputedStyle($('safe')),n=k=>parseFloat(q['padding'+k])||0,L=n('Left'),uw=w-L-n('Right'),uh=h-(sh?n('Bottom'):0);sc=Math.min(uw/376,uh/H);vw=Math.ceil(w/sc);vh=Math.ceil(h/sc);cv.width=vw*2;cv.height=vh*2;ox=Math.floor(L/sc+(uw/sc-376)/2);oy=Math.floor((uh/sc-H)*(sh?.5:.4));LY={}}
 const plotAt=i=>({x:140+i%4*58,y:40+(i/4|0)*33,w:54,h:29});
 const tableAt=i=>{const sx=262+i%2*74,y=46+(i/2|0)*42;return{x:sx-36,y,w:74,h:42,sx}};
 
@@ -508,7 +510,7 @@ function shopTick(dt){servT+=dt;S.tm=Math.max(0,S.tm-dt);spawn-=dt;
  cust=cust.filter(q=>!q.gone);
  if(!cust.length&&(S.tm<=0||!sells().length&&!gifts().length)&&!Object.keys(dirty2).length)evening()}
 function evening(){S.ph='eve';S.hold={};S.coins+=S.hc;S.hc=0;dirty2={};const keep=[3,6,0][up('fridge')];S.rot={};if(keep)for(const k in S.st)if(!G[k].dry){const n=Math.floor(S.st[k]/keep);if(n){S.rot[k]=n;S.st[k]-=n}}
- const t=S.td,sum=t.food+t.tip+t.gift;S.rec=sum>S.best&&S.day>1;S.best=Math.max(S.best,sum);S.nl=[];while(S.lv<XP.length&&S.xp>=XP[S.lv]){S.lv++;S.nl.push(S.lv);for(const d in M)if(M[d].lv===S.lv&&S.on.length<MAXM)S.on.push(d)}cust=[];fly=[];mark(true);render();eveSheet()}
+ const t=S.td,sum=t.food+t.tip+t.gift;S.rec=sum>S.best&&S.day>1;S.best=Math.max(S.best,sum);S.nl=[];while(S.lv<XP.length&&S.xp>=XP[S.lv]){S.lv++;S.nl.push(S.lv);for(const d in M)if(M[d].lv===S.lv&&S.on.length<MAXM)S.on.push(d)}cust=[];fly=[];mark(true);render();eveSheet();applyUpdate()}
 function nextDay(){if(S.ph!=='eve')return;S.day++;for(const q of S.pl)if(q){if(q.w||S.rain)q.g=Math.min(99,q.g+1);q.w=up('water')>0}
  const got=[];S.rk=S.rk.filter(r=>{if(--r.d>0)return true;S.gd[r.g]=(S.gd[r.g]||0)+F[r.g].y;got.push(F[r.g].n);return false});
  const eg=2+2*up('hen');S.st.egg=(S.st.egg||0)+eg;S.rain=S.rainN;S.rainN=Math.random()<.25;S.hot=S.hotN;S.hotN=pick(open1(M).filter(d=>d!==S.hot).concat(open1(M).slice(-1)));S.td=newTd();S.ph='farm';delete S.rot;delete S.nl;
@@ -528,7 +530,7 @@ function rackSheet(){sheet('แปรรูปของฝาก',()=>{const fr=
 const nextUn=o=>{const k=Object.keys(o).find(k=>o[k].lv>S.lv);return k?[item(k,o[k].n,`ปลดล็อกที่ร้านระดับ ${o[k].lv}`)]:[]};
 function menuSheet(){sheet('เมนูวันนี้',()=>put(el('p',{textContent:`เลือกขายได้วันละ ${MAXM} เมนู ตอนนี้เลือก ${S.on.length}`}),...open1(M).map(d=>{const on=S.on.includes(d),s=need(M[d].u);s.append(el('br'),recipe(d).split(': ')[1],el('br'),`ขาย ${price(d)}${S.hot===d?' (วันนี้คนอยากกิน +40%)':''} ทำได้ ${can(M[d].u)} จาน`);const b=btn(on?'ขายอยู่':'เลือก',()=>{if(on)S.on=S.on.filter(a=>a!==d);else if(S.on.length>=MAXM){b.textContent='ครบแล้ว';no();return}else S.on.push(d);mark();cur()},on?'go':'alt');b.setAttribute('aria-pressed',on);return item(d,M[d].n,s,b)}),...nextUn(M)))}
 function buy(k){const p=U[k].c[up(k)];if(p===undefined)return;if(S.coins<p){toast(`ยังขาดอีก ${fmt(p-S.coins)}`);no();return}S.coins-=p;S.up[k]=up(k)+1;if(k==='plot')S.pl.push(null);if(k==='water')S.pl.forEach(q=>q&&(q.w=true));ding();toast(`ได้${U[k].n}แล้ว`);mark(true);if(cur)cur()}
-function upSheet(){sheet('ต่อเติม',()=>{let rs=0;put(...Object.keys(U).map(k=>{const p=U[k].c[up(k)];return item(k,U[k].n,`${U[k].s} (ขั้น ${up(k)}/${U[k].c.length})`,p===undefined?el('b',{textContent:'ครบแล้ว'}):btn(fmt(p),()=>buy(k),'go',S.coins<p))}),el('div',{className:'row'},(()=>{const b=btn('เริ่มเกมใหม่ทั้งหมด',()=>{if(!rs){rs=1;b.textContent='แตะอีกครั้งเพื่อลบเกมนี้และเริ่มใหม่';return}const g=S.g+1,m=S.mute;S=fresh(g);S.td=newTd();S.mute=m;seed='rice';shut(true);mark(true);render()});return b})()))})}
+function upSheet(){sheet('ต่อเติม',()=>{let rs=0;put(...Object.keys(U).map(k=>{const p=U[k].c[up(k)];return item(k,U[k].n,`${U[k].s} (ขั้น ${up(k)}/${U[k].c.length})`,p===undefined?el('b',{textContent:'ครบแล้ว'}):btn(fmt(p),()=>buy(k),'go',S.coins<p))}),el('div',{className:'row'},btn(BUILD==='dev'?'รุ่นทดสอบ':`เช็กอัปเดต (รุ่น ${BUILD})`,()=>checkUpdate(true)),(()=>{const b=btn('เริ่มเกมใหม่ทั้งหมด',()=>{if(!rs){rs=1;b.textContent='แตะอีกครั้งเพื่อลบเกมนี้และเริ่มใหม่';return}const g=S.g+1,m=S.mute;S=fresh(g);S.td=newTd();S.mute=m;seed='rice';shut(true);mark(true);render()});return b})()))})}
 function eveSheet(){sheet(`สรุปวันที่ ${S.day}`,()=>{const t=S.td,sum=t.food+t.tip+t.gift,k=[],dl=el('dl',{className:'half'}),row=(a,b)=>dl.append(el('dt',{textContent:a}),el('dd',{textContent:b}));
  k.push(el('p',{className:'sum',textContent:`ขายได้ ${fmt(sum)}`}));if(S.rec)k.push(el('p',{textContent:'สถิติใหม่ของร้าน!'}));
  row(`อาหาร ${t.n} จาน`,fmt(t.food));row('ทำได้สามดาว',`${t.p3} จาน`);row(`ทิปจากลูกค้าที่ได้กินไว ${t.hap} คน`,fmt(t.tip));row(`ของฝาก ${t.ng} ชิ้น`,fmt(t.gift));row('ค่าเมล็ดและวัตถุดิบวันนี้','-'+fmt(t.spent));if(t.mad)row('ลูกค้ารอไม่ไหว',`${t.mad} คน`);k.push(dl);
@@ -557,17 +559,25 @@ function mark(big){dirty=true;redraw=true;save();if(big)push()}
 const newer=(a,b)=>a.g!==b.g?a.g>b.g:a.day!==b.day?a.day>b.day:!dirty&&a.t>b.t;
 function adopt(o){S=o;resetShop();if(!open1(G).includes(seed))seed='rice';shut(true);render();if(S.ph==='eve')eveSheet()}
 async function link(){try{const C=window.claude;if(!C?.use)return;const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!user)return;doc=db.doc('data/users/'+await user.id()+'/krua');const s=await doc.get();if(s.metadata?.fromCache)return;const o=s.exists?clean(s.data()):null;if(o&&newer(o,S)){adopt(o);save()}cloudOk=true;push()}catch{}}
+/* ===== อัปเดต ===== ไอคอนหน้าโฮมแคชหน้าเก่าไว้ เลยต้องถามเลขรุ่นล่าสุดเอง BUILD ต้องตรงกับ version.json
+ ระหว่างเปิดร้านจะรอจนปิดร้านก่อนค่อยโหลดใหม่ */
+const BUILD='270101.2241';let newV='';
+async function checkUpdate(manual){if(BUILD==='dev'){if(manual)toast('รุ่นทดสอบ ไม่มีการเช็กอัปเดต');return}try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)throw 0;const v=String((await q.json()).v);
+  if(v===BUILD){if(manual)toast('เป็นรุ่นล่าสุดแล้ว');return}if(new URLSearchParams(location.search).get('v')===v&&!manual)return;newV=v;applyUpdate(manual)}catch{if(manual)toast('เช็กอัปเดตไม่ได้ ลองใหม่ตอนมีเน็ต')}}
+function applyUpdate(force){if(!newV||S.ph==='shop'&&!force)return;const v=newV;newV='';save();toast('มีรุ่นใหม่ กำลังอัปเดต');setTimeout(()=>{save();location.replace(location.pathname+'?v='+encodeURIComponent(v)+'&r='+Date.now())},900)}
 /* จอแนวนอน: มือถือถือแนวตั้งจะหมุนภาพให้เอง ปุ่มหมุนจอใช้สลับเอง */
 let pref=null;try{pref=localStorage.getItem(KEY+'-rot')}catch{}
-function fit(){const w=innerWidth,h=innerHeight,tall=h>w*1.05,A=$('app').style;$('rotB').hidden=!tall;rot=tall&&(pref?pref==='1':matchMedia('(pointer:coarse)').matches);$('app').className=rot?'rot':'';if(rot){A.width=h+'px';A.height=w+'px';A.transform=`translateX(${w}px) rotate(90deg)`}else A.width=A.height=A.transform=''}
+/* iPhone ที่เปิดจากหน้า Home แจ้ง innerHeight สั้นกว่าจอจริง เลยใช้ขนาดจอจริงแทน */
+function screenSize(){let w=innerWidth,h=innerHeight;if(navigator.standalone){const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height);if(Math.abs(w-a)<2)h=Math.max(h,b);else if(Math.abs(w-b)<2)h=Math.max(h,a)}return[w,h]}
+function fit(){const[w,h]=screenSize(),R0=document.documentElement.style,tall=h>w*1.05,A=$('app').style;$('rotB').hidden=!tall;rot=tall&&(pref?pref==='1':matchMedia('(pointer:coarse)').matches);$('app').className=rot?'rot':'';if(rot){A.width=h+'px';A.height=w+'px';A.transform=`translateX(${w}px) rotate(90deg)`}else{A.width=A.transform='';A.height=navigator.standalone?h+'px':''}R0.height=document.body.style.height=navigator.standalone?h+'px':''}
 $('rotB').onclick=()=>{pref=rot?'0':'1';try{localStorage.setItem(KEY+'-rot',pref)}catch{}fit();size()};
 let last=0,lu=0;
 function loop(now){requestAnimationFrame(loop);if(now-last<30)return;const dt=Math.min(.1,(now-last)/1000);last=now;
  for(const f of fly){f.y-=dt*14;f.l-=dt}fly=fly.filter(f=>f.l>0);
  if(S.ph==='shop'&&$('veil').hidden)shopTick(dt);if(S.ph==='farm')meTick(dt);draw(now);if(now-lu>200){lu=now;ui();if(redraw){redraw=false;strip()}}}
 function start(d){let o=null;try{o=clean(JSON.parse(localStorage.getItem(KEY)))}catch{}const h=clean(d&&d.s);if(h&&(!o||newer(h,o)))o=h;
- fit();addEventListener('resize',fit);size();if(o)adopt(o);else render();if(rot)toast('ตะแคงเครื่องเป็นแนวนอนเพื่อเล่น');const ro=new ResizeObserver(size);ro.observe($('stage'));
- window.claude?.hot?.snapshot(()=>({s:S}));document.addEventListener('visibilitychange',()=>{if(document.hidden){save();push()}});addEventListener('pagehide',save);requestAnimationFrame(loop);link()}
+ fit();const re=()=>{fit();size()};for(const k of['resize','orientationchange','pageshow'])addEventListener(k,re);visualViewport?.addEventListener('resize',re);for(const d of[100,500,1500])setTimeout(re,d);size();if(o)adopt(o);else render();if(rot)toast('ตะแคงเครื่องเป็นแนวนอนเพื่อเล่น');const ro=new ResizeObserver(size);ro.observe($('stage'));
+ window.claude?.hot?.snapshot(()=>({s:S}));document.addEventListener('visibilitychange',()=>{if(document.hidden){save();push()}else checkUpdate()});checkUpdate();setInterval(()=>checkUpdate(),6e5);addEventListener('pagehide',save);requestAnimationFrame(loop);link()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
 </script></body></html>
