@@ -415,12 +415,12 @@ function rod(t){if(!fz.st||fz.st==='go')return;const bx=432,by=67+(fz.st==='bite
  if(fz.st==='wait'||fz.st==='bite'){L(424,30,bx,by,'#ffffffcc',.5);E(bx-7,by+2,15,3,'#a8e4f4');R(bx-1.5,by-1,3,2,'#e83028');R(bx-1.5,by+1,3,2,'#fff')}
  if(fz.st==='bite'){const y=by-22;bub(bx-5,y,10,'#ffdf6a',14);R(bx-1,y+2.5,2.5,6,'#c03020');R(bx-1,y+10,2.5,2.5,'#c03020')}if(fz.st==='got')c.drawImage(ic(FISH[fz.got][1]),bx-18,28,22,22)}
 
-/* ===== งานวัด: แผงเต้าหู้ทอด ===== มีทุกเสาร์อาทิตย์กับวันเทศกาลงานวัด วันละรอบ
+/* ===== งานวัด: แผงเต้าหู้ทอด ===== มีเฉพาะวันเทศกาลงานวัด เล่นได้รอบเดียว
  หย่อนเต้าหู้ลงกระทะ ตักตอนเหลือง เลือกน้ำจิ้ม แล้วแตะลูกค้า  พื้นที่ฉาก 330x150 */
-const FT=75, FQ=[4,8,11.5], inFair=()=>S.ph==='farm'&&view==='fair', fairOn=(d=S.day)=>wkd(d)||festOn(d)?.k==='wat';
+const FT=75, FQ=[4,8,11.5], inFair=()=>S.ph==='farm'&&view==='fair', fairOn=(d=S.day)=>festOn(d)?.k==='wat';
 const DIP=[{n:'หวาน',i:'dipA',c:'#e89a30'},{n:'เผ็ด',i:'dipB',c:'#d8321e'},{n:'ถั่ว',i:'dipC',c:'#a8703c'}], CX=[112,184,256], SL=i=>({x:74+i%4*31,y:89+(i/4|0)*28,w:30,h:27});
 let fr=null,frDrag=false;
-const fPr=()=>Math.round((3+S.lv)*(festIs('wat')?1.5:1)), fSt=p=>p.t<FQ[0]?0:p.t<FQ[1]?1:p.t<FQ[2]?2:3;
+const fPr=()=>Math.round((3+S.lv)*1.5), fSt=p=>p.t<FQ[0]?0:p.t<FQ[1]?1:p.t<FQ[2]?2:3;
 function fairStart(){if(!fairOn()||S.tfd===S.day||S.ph!=='farm')return;shut(true);fz.st='';view='fair';fade=1;fr={cd:3.2,t:FT,sl:Array(8).fill(null),rk:[],q:[null,null,null],nx:[.2,2,4.5],dip:0,cash:0,n:0,pc:0,cb:0,mb:0,mad:0,waste:0};fx('door');render()}
 function fairEnd(){const f=fr;if(!f)return;fr=null;view='farm';fade=1;me.go=false;me.x=52;me.y=92;S.tfd=S.day;S.coins+=f.cash;S.td.sell+=f.cash;const rec=f.cash>S.tfb;S.tfb=Math.max(S.tfb,f.cash);shut(true);mark(true);render();fx(rec&&f.cash?'level':'close');
  sheet('ปิดแผงแล้ว',()=>put(el('div',{className:'box'},img('tofu'),el('div',{},el('b',{textContent:rec&&f.cash?'สถิติใหม่!':'ขายเต้าหู้ทอดงานวัด'}),chips(['coin',`+${fmt(f.cash)}`,'up'],['man',`${f.n} คน`],['tofu',`${f.pc} ชิ้น`]),chips(['star',`ต่อเนื่องสูงสุด ${f.mb}`],['cup',`ดีที่สุด ${fmt(S.tfb)}`],f.mad&&['mad',`รอไม่ไหว ${f.mad}`,'no'],f.waste&&['trash',`ไหม้ ${f.waste}`,'no']))),el('div',{className:'row'},btn([ci('home',''),'กลับฟาร์ม'],()=>shut(),'go'))))}
@@ -792,7 +792,7 @@ function feed2(k,n,x,y){const c=FEED[k]*n;if(S.coins<c){toast(`ค่าอา�
 /* ===== เทศกาล ทุก 8 วัน ===== s=ของที่ขายดี c=สีธง */
 const FEV=8, FE=[
  {k:'songk',n:'สงกรานต์',s:'เครื่องดื่ม',i:'dwat',e:'ทุกคนสั่งน้ำ ราคา +50%',c:['#4aa8e8','#fff','#ffb92e']},
- {k:'wat',n:'งานวัด',s:'ของฝาก',i:'prik',e:'ทุกคนซื้อของฝาก ราคา +50%',c:['#d8402f','#ffcf4a','#58b840']},
+ {k:'wat',n:'งานวัด',s:'ของฝาก',i:'prik',e:'ขายเต้าหู้ทอดได้ ของฝากราคา +50%',c:['#d8402f','#ffcf4a','#58b840']},
  {k:'loy',n:'ลอยกระทง',s:'ของหวาน',i:'buat',e:'กล้วยบวชชี ข้าวเหนียวมะม่วง +50%',c:['#8a6ad0','#ffb92e','#58b840']},
  {k:'ny',n:'ปีใหม่',s:'อาหารทุกอย่าง',i:'krapao',e:'อาหารทุกจาน +25%',c:['#e03a28','#ffcf4a','#4aa8e8']}];
 /* แข่งเสิร์ฟ: ทุก 8 วัน คั่นระหว่างเทศกาล เริ่มวันที่ 12 */
@@ -921,7 +921,7 @@ let mode='open',snap='',rcd=0;
 const RT=90, snapS=()=>mode==='race'?JSON.parse(snap):mode==='prep'?{...JSON.parse(JSON.stringify(S)),ph:'farm'}:S;
 const JG=[['ป้าศรี',9],['ลุงพล',4],['เชฟแอน',15],['ครูเดช',22]];
 function doorSheet(){sheet('เข้าร้าน',()=>{const rd=isRace(),dn=S.rcd===S.day,g=giftL().length;put(...(rd?[item('race','ไปสนามแข่ง',dn?'แข่งไปแล้ววันนี้':chips(['time',`${RT} วินาที`],['cup',`ที่ 1 +${fmt(racePr(1))}`],['box','ของมีให้ครบ']),btn('ไปแข่ง',()=>{shut();raceStart()},'go',dn))]:[]),
- item('tofu','งานวัด ขายเต้าหู้ทอด',!fairOn()?chips(['time','มีทุกเสาร์อาทิตย์']):S.tfd===S.day?'ขายไปแล้ววันนี้':chips(['time',`${FT} วินาที`],['coin',`ชิ้นละ ${fPr()}`],S.tfb&&['cup',fmt(S.tfb)]),btn('ไปขาย',()=>{shut();fairStart()},fairOn()?'go':'alt',!fairOn()||S.tfd===S.day)),
+ ...(fairOn()?[item('tofu','งานวัด ขายเต้าหู้ทอด',S.tfd===S.day?'ขายไปแล้ววันนี้':chips(['time',`${FT} วินาที`],['coin',`ชิ้นละ ${fPr()}`],S.tfb&&['cup',fmt(S.tfb)]),btn('ไปขาย',()=>{shut();fairStart()},'go',S.tfd===S.day))]:[]),
  item('openS','เปิดขาย',chips(...S.on.map(d=>[d])),btn('เปิดร้าน',()=>{shut();openShop()},rd&&!dn?'alt':'go')),
  item('prik','เข้าครัวเตรียมของ',el('span',{},el('small',{textContent:'ทำของฝากหรือออเดอร์ใหญ่ ไม่มีลูกค้า ไม่จับเวลา'}),g?'':chips(['lock',up('rack')?'ขาดอุปกรณ์':'ชั้นของฝาก','no'])),btn('เข้าครัว',()=>{shut();prepStart()},'alt',!g)))})}
 function prepStart(){if(!giftL().length){toast(up('rack')?'อุปกรณ์ยังไม่พอทำของฝาก':'ต้องมีชั้นของฝากก่อน');no();upSheet();return}view='farm';fz.st='';mode='prep';S.ph='shop';S.tm=DAY;resetShop();fx('door');mark();render();giftSheet()}
@@ -1165,7 +1165,7 @@ function evening(){for(const w of[wk,hp])for(const v of w.car)if(v.k==='drink')S
  const t=S.td,sum=t.food+t.tip+t.gift+t.drk+t.rd;S.ft=null;if(festOn()&&!isRace()){const g=goalAt(S.day),ok=sum>=g;S.ft={ok,g,v:sum,p:ok?prize(g):0};if(ok){S.coins+=S.ft.p;S.cup++;const k=festOn().k;S.bk.fe[k]=(S.bk.fe[k]||0)+1}}S.rec=sum>S.best&&S.day>1;S.best=Math.max(S.best,sum);S.nl=[];while(S.lv<XP.length&&S.xp>=XP[S.lv]){S.lv++;S.nl.push(S.lv);for(const d in M)if(M[d].lv===S.lv&&S.on.length<4&&!lack(d).length)S.on.push(d)}cust=[];fly=[];fx(S.nl.length||S.ft?.ok?'level':'close');mark(true);render();eveSheet();applyUpdate()}
 function nextDay(){if(S.ph!=='eve')return;view='farm';fz.st='';S.day++;for(const q of S.pl)if(q){if(q.w||S.rain)q.g=Math.min(99,q.g+1);q.w=up('water')>0}
  const eg=S.fh?S.hn.filter(a=>a>=GH).length*2:0;let hatch=false,made='';if(S.bj&&--S.bj.d<1){const k=S.bj.k;S.up[k]=up(k)+1;made=U[k].n;S.bj=null}S.eggs=Math.min(36,S.eggs+eg);if(S.fh)S.hn=S.hn.map(a=>a+1);if(S.fp)S.pg=S.pg.map(g=>Math.min(GP,g+1));S.fh=S.fp=S.cf=S.ct=S.cof=false;S.ft=null;S.cast=castMax();if(perk('lung')){const k=pick(open1(G).filter(k=>G[k].seed));S.sd[k]=(S.sd[k]||0)+1}if(S.inc&&--S.inc===0&&S.hn.length<2*up('coop')){S.hn.push(0);hatch=true}S.rain=S.rainN&&!festOn();S.rainN=Math.random()<.25&&!festOn(S.day+1);S.od=S.od.filter(o=>--o.d>0);if(S.day>2&&S.od.length<3&&(!S.od.length||Math.random()<.55))newOrder();S.hot=S.hotN;S.hotN=pick(open1(M).filter(d=>d!==S.hot).concat(open1(M).slice(-1)));S.td=newTd();S.ph='farm';delete S.rot;delete S.nl;
- let msg=`วันที่ ${S.day} เช้าแล้ว${eg?` ไก่ออกไข่ ${eg} ฟอง`:''}${made?` ช่างสร้าง${made}เสร็จแล้ว`:''}${hatch?' ลูกเจี๊ยบฟักแล้ว':''}${S.pg.some(g=>g>=GP)?' หมูโตเต็มที่แล้ว':''}`;if(S.coins<60&&!(built()&&sells().length)){S.coins+=90;msg='ป้าข้างบ้านเห็นเงินหมด เอาทุนมาให้ 90'}{const f=festOn();if(f)msg=`วันนี้${f.n}! ${f.e}`;else if(fairOn()&&S.coins>=60)msg=`วันที่ ${S.day} มีงานวัด ไปขายเต้าหู้ทอดได้ที่ปุ่มเข้าร้าน`}toast(msg);fx('morn');shut(true);mark(true);render()}
+ let msg=`วันที่ ${S.day} เช้าแล้ว${eg?` ไก่ออกไข่ ${eg} ฟอง`:''}${made?` ช่างสร้าง${made}เสร็จแล้ว`:''}${hatch?' ลูกเจี๊ยบฟักแล้ว':''}${S.pg.some(g=>g>=GP)?' หมูโตเต็มที่แล้ว':''}`;if(S.coins<60&&!(built()&&sells().length)){S.coins+=90;msg='ป้าข้างบ้านเห็นเงินหมด เอาทุนมาให้ 90'}{const f=festOn();if(f)msg=`วันนี้${f.n}! ${f.e}`}toast(msg);fx('morn');shut(true);mark(true);render()}
 
 /* ===== แผ่นเมนู ===== */
 let lock=false,cur=null;
@@ -1248,7 +1248,7 @@ function hint(){hintGo=null;if(inFair())return fairHint();if(S.ph==='shop'){if(t
  if(!S.rain&&P.some(q=>q&&!q.w))return S.wt?use1('แตะแปลงที่มีหยดน้ำเพื่อรดน้ำ ลากทีเดียวหลายแปลงได้','can'):go('น้ำหมดบัว แตะเพื่อไปเติมที่บ่อ',refill);
  if(S.eggs)return go('ไก่ออกไข่แล้ว แตะเล้าเพื่อเก็บ',henYard);if(S.hn.length&&!S.fh&&S.coins>=FEED.hen*S.hn.length)return go('ให้อาหารไก่ที่เล้า พรุ่งนี้จะได้ไข่',henYard);if(S.pg.some(g=>g>=GP))return go('หมูโตแล้ว แตะคอกเพื่อรับเนื้อหมู',pigPen);if(S.pg.length&&!S.fp&&S.coins>=FEED.pig*S.pg.length)return go('ให้อาหารหมูที่คอก',pigPen);
  if(up('cat')&&!S.cf)return go('แมวหิวแล้ว แตะเพื่อให้ข้าว',feedCat);if(claimN())return go('มีรางวัลในสมุดสะสม',bookSheet);
- if(canSend())return go('ของครบแล้ว ส่งออเดอร์ใหญ่ที่กระดาน',boardSheet);if(festOn()&&!isRace())hintFest=`วันนี้${festOn().n} ขาย${festOn().s}ให้มาก`;else hintFest='';
+ if(canSend())return go('ของครบแล้ว ส่งออเดอร์ใหญ่ที่กระดาน',boardSheet);if(fairOn()&&S.tfd!==S.day)return go('วันนี้มีงานวัด แตะเพื่อไปขายเต้าหู้ทอด',doorSheet);if(festOn()&&!isRace())hintFest=`วันนี้${festOn().n} ขาย${festOn().s}ให้มาก`;else hintFest='';
  if(!sells().length)return go(S.on.every(d=>lack(d).length)?'เมนูที่เลือกยังขาดอุปกรณ์':'วัตถุดิบยังไม่พอ แตะเพื่อไปตลาด',S.on.every(d=>lack(d).length)?upSheet:()=>goTown('need'));return go(hintFest||'พร้อมแล้ว เปิดร้านได้เลย',openShop)}
 const ico=(i,k)=>{if($(i).dataset.k!==k){$(i).dataset.k=k;$(i).src=url(k)}};
 function ui(){const sh=S.ph==='shop';set('day',`วันที่ ${S.day}`);set('wxT',WD[wd(S.day)]);const w=S.ph==='eve'?'moon':S.rain?'rain':'sun';ico('wxI',w);$('wxI').alt={moon:'เย็น',rain:'ฝนตก',sun:'แดดดี'}[w];set('coin',fmt(S.coins));set('pT',fmt(S.coins));const a=XP[S.lv-1],b=XP[S.lv];set('lvt',String(S.lv));$('lv').style.setProperty('--p',(b?Math.min(100,(S.xp-a)/(b-a)*100):100)+'%');set('ht',hint());$('hr').hidden=!sh||mode!=='open';{const f=sh&&(mode==='race'?RACE:mode==='open'&&!isRace()&&festOn());$('fg').hidden=!f&&!fr;if(fr){ico('fgI','tofu');set('fgT',`${Math.max(0,Math.ceil(fr.t))} วิ · ${fmt(fr.cash)}`)}else if(f){ico('fgI',f.k);set('fgT',mode==='race'?`${Math.ceil(S.tm)} วิ · ที่ ${rankNow()} · ${rsc}`:`${fmt(daySum())}/${fmt(goalAt(S.day))}`)}}if(sh)set('hrT',clean2()+'%');$('cq').hidden=!(sh&&wk.q.length);$('rdB').hidden=!(sh&&mode==='open'&&up('rider'));$('rdB').className=S.rdo?'':'off';$('rdB').setAttribute('aria-pressed',!!S.rdo);clock()}
@@ -1269,7 +1269,7 @@ function adopt(o){fr=null;mode='open';RV=[];S=o;view='farm';vol();resetShop();if
 async function link(){try{const C=window.claude;if(!C?.use)return;const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!user)return;doc=db.doc('data/users/'+await user.id()+'/krua');const s=await doc.get();if(s.metadata?.fromCache)return;const o=s.exists?clean(s.data()):null;if(o&&newer(o,S)){adopt(o);save()}cloudOk=true;push()}catch{}}
 /* ===== อัปเดต ===== ไอคอนหน้าโฮมแคชหน้าเก่าไว้ เลยต้องถามเลขรุ่นล่าสุดเอง BUILD ต้องตรงกับ version.json
  ระหว่างเปิดร้านจะรอจนปิดร้านก่อนค่อยโหลดใหม่ */
-const BUILD='270102.1452';let newV='';
+const BUILD='270102.1456';let newV='';
 async function checkUpdate(manual){if(BUILD==='dev'){if(manual)toast('รุ่นทดสอบ ไม่มีการเช็กอัปเดต');return}try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)throw 0;const v=String((await q.json()).v);
   if(v===BUILD){if(manual)toast('เป็นรุ่นล่าสุดแล้ว');return}if(new URLSearchParams(location.search).get('v')===v&&!manual)return;newV=v;applyUpdate(manual)}catch{if(manual)toast('เช็กอัปเดตไม่ได้ ลองใหม่ตอนมีเน็ต')}}
 function applyUpdate(force){if(!newV||(S.ph==='shop'||inFair())&&!force)return;const v=newV;newV='';save();toast('มีรุ่นใหม่ กำลังอัปเดต');setTimeout(()=>{save();location.replace(location.pathname+'?v='+encodeURIComponent(v)+'&r='+Date.now())},900)}
